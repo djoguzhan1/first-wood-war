@@ -1,0 +1,49 @@
+# Build, temporary, and verification artifacts
+_build/
+_nuget/
+_apk_cmp/
+_dnlib_patcher/
+_spent_verify/
+_tablet_verify/
+_tmp_vanilla_dlls/
+_verify_apk_extract/
+apk_extracted/
+archive/
+logs_aug13/
+__pycache__/
+*.pyc
+
+# Remastered UI layer disabled (clean original-UI + cheat + bot-cap repo only)
+mod_src/FwwEnhanced/
+mod_src/decompiled/
+mod_src/patches_archive_aug15/
+
+# Downloaded external SDK / decompiler toolchains (>100 MB, install locally)
+tools/dotnet8/
+tools/dotnet8sdk/
+tools/ilspy/
+tools/ilspy_sc/
+tools/ilspycmd_*/
+tools/*.zip
+tools/ModPatcher/bin/
+tools/ModPatcher/obj/
+
+# Large game bundles / OBB (>100 MB GitHub limit) and old/temp/duplicate APKs
+xapk/
+*.xapk
+*.obb
+*.idsig
+*.apk
+!FirstWoodWar_2.4_phone.apk
+
+# Local scratch screenshots, logs, raw logcat dumps, and temporary scripts
+_*.py
+_*.txt
+logcat_*.txt
+live_*.txt
+monitor_*.txt
+tablet_*.txt
+tutorial_*.txt
+tablet_*.png
+*.log
+*.tmp
