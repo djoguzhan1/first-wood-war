@@ -1,0 +1,14 @@
+{
+  "name": "FWW.Contracts.ReadOnly",
+  "rootNamespace": "FirstWoodWar.Ekol2.Contracts",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

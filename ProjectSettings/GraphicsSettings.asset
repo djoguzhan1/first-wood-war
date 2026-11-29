@@ -1,0 +1,7 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!30 &1
+GraphicsSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 16
+  m_CustomRenderPipeline: {fileID: 11400000, guid: 7c68fd3acd57e2345cf474311c4febd9, type: 2}

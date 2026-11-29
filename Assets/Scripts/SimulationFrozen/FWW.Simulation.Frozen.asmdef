@@ -1,0 +1,16 @@
+{
+  "name": "FWW.Simulation.Frozen",
+  "references": [
+    "FWW.Contracts.ReadOnly",
+    "FWW.Firstpass.Legacy"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

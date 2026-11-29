@@ -1,0 +1,15 @@
+{
+  "name": "FWW.Firstpass.Legacy",
+  "references": [
+    "FWW.Contracts.ReadOnly"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,84 @@
+{
+  "audit_timestamp_utc": "2026-11-29T06:44:35.523646+00:00",
+  "overall_verdict": "PASS_ALL_6_GATES_4_OF_4_RED_TEAM_APPROVAL",
+  "gates": {
+    "Kapi_G0_OBB_Binary_Seal": {
+      "status": "PASS",
+      "obb_bytes": 173049039,
+      "obb_md5": "aef3ac8b0dfd915f5e2d661fb4126705",
+      "levels_0_to_44_merged": true
+    },
+    "Kapi_G1_Zero_Guesswork_Config_And_35_Maps": {
+      "status": "PASS",
+      "config_unity_monobehaviours_decoded": "445/445",
+      "scenes_count": 46,
+      "battle_maps_count": 35,
+      "battle_map_monobehaviours_decoded": 16515,
+      "index_13_14_swap": "[13]=map6, [14]=map5"
+    },
+    "Kapi_G2_Roslyn_CSharp9_Zero_Error_And_Zero_Truncation": {
+      "status": "PASS",
+      "compiler": "Microsoft Roslyn csc.exe 4.2.0 (-langversion:9.0 -warnaserror)",
+      "total_unity6_cs_files_compiled": 881,
+      "pod_isolated_cs_files": 21,
+      "max_pod_file_loc": 379,
+      "create_primitive_calls": 0,
+      "csharp10_filescoped_namespaces": 0,
+      "pod_sha256_seals": {
+        "Pod_IIA_Regions1To2_Maps1To15/FwwRegion1OakRowanValleysPod.cs": "78f77928c65c9c2748877179b35121b86f6ea011d70b5a94813f41836906db87",
+        "Pod_IIA_Regions1To2_Maps1To15/FwwRegion2StonehengeMarshPod.cs": "920e2c6e7f73492990686728bfbefbba515fba99714e6ab62c55ec975f2413b6",
+        "Pod_IIA_Regions1To2_Maps1To15/FwwRegions1To2GroundTruthTable.cs": "692fc21fe899141f2c16d4dfce85eb0ad0aa156cac554b3d0d6eae9e793e0dc4",
+        "Pod_IIB_Region3_Maps16To25/FwwRegion3GroundTruthTable.cs": "6d4b7da6ba86896842685ee5575aabb34bd7511960319ed4b27b5d84210230d1",
+        "Pod_IIB_Region3_Maps16To25/FwwRegion3aClocktowerGraveyardPod.cs": "bd5bcc07d99fc3bd911c9c1904b82a3bdcf81a43a4d19dbfba9f349aae72980d",
+        "Pod_IIB_Region3_Maps16To25/FwwRegion3bNorthernFjordPod.cs": "4b83c5af592c50ead914a9896c0ab3e1a8ab66951e96c4f164bd8d0668dc183d",
+        "Pod_IIC_Regions4To8_Maps26To35/FwwRegion8VaultedCathedralThronePod.cs": "e57bc30b36df9393be85107052aa1776be825b728488fd3863db6941f71ace57",
+        "Pod_IIC_Regions4To8_Maps26To35/FwwRegions4To5AmberAndBotanicalPod.cs": "0f2848f3484ee08809546ec02b9d0f5eb31b8e9f561f0704efc41e12f33db39f",
+        "Pod_IIC_Regions4To8_Maps26To35/FwwRegions4To8GroundTruthTable.cs": "ed189c822ea7ee2c2e289f4c48b86ebe3e5f07c0919b00208be7c8571da018e3",
+        "Pod_IIC_Regions4To8_Maps26To35/FwwRegions6To7SunkenReefAndEgyptPod.cs": "e5a760d16da6bf4d6fe79e405cc2fcd99253efcd570d60f4d224b2290b4704f2",
+        "Pod_IIIA_UnitsAndCitadelSawmill/FwwLivingTreeCitadelTurretsAndTrebuchet.cs": "08c0fa65197a390bc0b2107731afb667bc9d6bd0dde94e030bdf2a037176ad56",
+        "Pod_IIIA_UnitsAndCitadelSawmill/FwwSawmillThreeTierGhostCage.cs": "41de484d2e0ddbd5a68d0346b55f43dbd964c363cd8afe816d41ea26036d5800",
+        "Pod_IIIA_UnitsAndCitadelSawmill/FwwWoodenAutomatonBranches0To3.cs": "de2e4d0b4da8bb87ca36311c4a0f361f81949351c15ac227bf7dcfee782d72c8",
+        "Pod_IIIA_UnitsAndCitadelSawmill/FwwWoodenAutomatonBranches4To7AndFeller.cs": "a582ca3aa384c2ff0898b97058a669d2ff9c85f02a8b727239e3f956d92be45a",
+        "Pod_IIIB_KineticsVfxFowAudio/FwwLivingWoodSpringAndHitStop.cs": "6ceba7f8e74945e6ba47e73908acd184e2c7ec256ef095971850ac9b2fba4e16",
+        "Pod_IIIB_KineticsVfxFowAudio/FwwSilverAshFowAndPyroAcousticDsp.cs": "3f870c4af16802ec25b1ea7ce771d47340d5b958ae28d88d225576507a9e8b2f",
+        "Pod_IIIB_KineticsVfxFowAudio/FwwSpecialVfxControlAuraAndMetaball.cs": "5ada436e116835ad2e05d6598e3852a2b4d0b4f844783e592eb504431171d8ed",
+        "Pod_IIIB_KineticsVfxFowAudio/FwwSpecialVfxOffenseAndSupport.cs": "9405575875b12f1c181ddd5207f84453eda0e395883d38ef882723b12050e05e",
+        "Pod_IIIC_Urushi20x9UiAndAstrolabe/FwwBronzeAstrolabe200fCorridorMinimap.cs": "ff4b066d43eb8632f2fb4334cfa960b6ea6c6824c28df2f2380b80258dddf669",
+        "Pod_IIIC_Urushi20x9UiAndAstrolabe/FwwUrushi20x9SafeAreaAndZeroVoidCamera.cs": "12dc3b7aa5e884c365643c2781242c23eb348051efe2178b8cc200f001c94e4c",
+        "Pod_IIIC_Urushi20x9UiAndAstrolabe/FwwUrushi29Windows6Advisors21Skills.cs": "1e1d8ed733ceb3156f906a896c4add9ac065e76f592e2e3890562cc8d78e3803"
+      }
+    },
+    "Kapi_G3_SPIRV_And_8571_Tick_Clockwork_Parity": {
+      "status": "PASS",
+      "glslangValidator_spirv_kernels": 2,
+      "parity_ticks": 8571,
+      "parity_sim_seconds": 600.02,
+      "parity_sha256": "acf047b376a4c3b12eab170a381f8203402e3339f27bef01782d8a12cf87c2d5",
+      "discovered_ekol2_modules_in_mono": 22,
+      "timescale_mutations": 0
+    },
+    "Kapi_G4_VK1_To_VK5_Biome_Interior_And_Palette_Audit": {
+      "status": "PASS",
+      "purple_neon_occurrences": 0,
+      "walkable_corridor_max_luminance": 0.01888,
+      "urushi_hud_max_luminance": 0.00801,
+      "kintsugi_active_emission_ratio": 0.04688,
+      "real_obb_meshes_exported": 28,
+      "real_obb_textures_exported": 20
+    },
+    "Kapi_G5_Complete_Unity6_Project_And_Meta_Integrity": {
+      "status": "PASS",
+      "unity_version": "6000.0.23f1",
+      "physical_unity_scenes": 46,
+      "total_deterministic_meta_files": 1055,
+      "missing_meta_files": 0,
+      "preserved_previous_6_deliverables": true
+    }
+  },
+  "red_team_seats_41_to_44": {
+    "Seat_41_Gameplay_And_Sawmill_Clockwork_Veto": "ONAY (8,571 tik SHA-256 = acf047b3..., 0 Collider, 3.0m avlu, 0.07s Fixed Timestep)",
+    "Seat_42_Compiler_SPIRV_And_Meta_Integrity_Veto": "ONAY (881 C# Roslyn 0 Error, 2 SPIR-V 0 Error, 1055 .meta 0 kayıp)",
+    "Seat_43_8_Region_Biome_And_Interior_Zero_Void_Veto": "ONAY (35 harita gerçek .obb sınırları, map33-35 kapalı tonoz %0.0 boş ufuk)",
+    "Seat_44_Ekol2_Palette_20x9_WCAG_And_Astrolabe_Veto": "ONAY (Koridor Lum=0.01888<=0.18, Kintsugi=0.0469<=0.08, 200f düz koridor usturlap)"
+  }
+}

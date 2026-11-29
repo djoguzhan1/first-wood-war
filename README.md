@@ -1,39 +1,29 @@
-# First Wood War v2.4 (vc53) — Clean Original-UI Mod (Cheat + Bot Cap)
+# First Wood War — EKOL 2 V2 Tam Doğrulanmış Unity 6000.0 LTS Projesi
 
-**First Wood War v2.4 (`com.motion.firstwoodwar.strategy.castle.tower.defense`)** için tamamen **orijinal oyun arayüzünü koruyan**, yalnızca oyuncu hilesi, seviye bazlı sakin bot kısıtlaması ve görünmez kararlılık düzeltmelerini içeren temiz çift-DLL (`Mono.Cecil`) yama ve doğrulama projesi.
+> ### 1 Tıkla Sürüm Geçişi
+> | Sürüm | Dal / Etiket | Açıklama | 1 Tıkla Erişim |
+> |---|---|---|---|
+> | **Güncel (Unity 6000.0 LTS URP)** | `main` (`v3.0-unity6-ekol2-v2`) | EKOL 2 V2 tam doğrulanmış Unity 6 projesi (`46` sahne, `858` çekirdek C# + `21` sunum modülü + OBB çıkarılmış varlıklar) | [Güncel Kodlar (`main`)](https://github.com/djoguzhan1/first-wood-war/tree/main) |
+> | **Eski Sürüm (v2.4 Orijinal Arayüz + Hile + Bot Kısıtlaması)** | `legacy-v2.4-clean-mod` | Saf orijinal Unity 4 v2.4 arayüzü + `999.999` fındık + seviye kilitsiz yükseltme + sakin bot kısıtlaması (`build_mod.py` & `ModPatcher`) | [Eski Sürüm Kodları (`legacy-v2.4-clean-mod`)](https://github.com/djoguzhan1/first-wood-war/tree/legacy-v2.4-clean-mod) |
+> | **Hazır v2.4 APK + 165 MB OBB** | `v2.4-clean-mod` Release | Tek tıkla indirilebilir v1/v2/v3 imzalı temiz APK (`12,48 MB`) ve resmî OBB (`165,03 MB`) | [v2.4 APK + OBB İndir](https://github.com/djoguzhan1/first-wood-war/releases/tag/v2.4-clean-mod) |
+>
+> **Yerel bilgisayarda 1 komutla geçiş:**
+> ```bash
+> git checkout legacy-v2.4-clean-mod   # Eski v2.4 hile + bot kısıtlamalı sürüme dön
+> git checkout main                    # Güncel Unity 6 EKOL 2 V2 projesine dön
+> ```
 
-## İçerik & Aktif Modüller (`mod_src/mod_profile.json`)
-- **Orijinal Arayüz & Oynanış (`remasteredEnhanced: false`):** Ekstra HUD, panel veya özel arayüz katmanı içermez (`FwwEnhanced.dll` yok).
-- **Sınırsız Fındık (`unlimitedNuts: true`):** Oyuncu meta fındığı `999.999` (`PlayerInfo.setupResources`, `MainLoader.updateUserResources`, `PlayerResources.spent`).
-- **Seviye Kilitsiz Yükseltme & Harita (`unlockAllGatesNoLevel: true`, `unlockLevelsUpToMax: true`):** Tüm yükseltme ve özel yetenek dalları seviye engeli olmadan açılır; harita `10.` seviyeye kadar erişilebilirdir.
-- **Bot Kısıtlaması (`calmLevelCappedBot: true`):** Botların birim/kule yükseltmeleri, saldırı temposu, özel büyü ve bonusları seviyeye göre sakin ve adil biçimde sınırlandırılır (`ComputerBotArmy`, `ComputerBotMain`, `ComputerBotSpecial`).
-- **Kararlılık & Uyumluluk Düzeltmeleri (`bugFixes`):** Ölü çevrimiçi sunucu (`MEService`) beklemeleri, kayıt/tercih (`PlayerPrefsExt`), birim havuzu (`UnitsPull`), aura/çatışma ve Google IAB çökme korumaları.
+---
 
-## Kök Yapı
-- `build_mod.py` — Pure vanilla `.bak` DLL'lerden yamalama, 4-kapı otomatik doğrulama (`Gate 1–4`), APK paketleme, `zipalign`, `apksigner` ve opsiyonel `adb install -r` hattı.
-- `mod_src/mod_profile.json` — Aktif profil ayarları (`remasteredEnhanced: false`).
-- `mod_src/vanilla/` — Saf orijinal `Assembly-UnityScript.dll` ve `Assembly-CSharp-firstpass.dll`.
-- `tools/ModPatcher/` — `Mono.Cecil` C# yama motoru (`Program.cs`, `FwwPatches.cs`, `BugfixPatches.cs`, `FirstpassPatches.cs`).
-- `decompiled_all/` & `decompiled_src/` — Referans geri-derlenmiş UnityScript / C# oyun kaynakları.
-- `FirstWoodWar_2.4_phone.apk` — 4/4 doğrulama kapısından geçmiş, v1/v2/v3 imzalı hazır temiz APK (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`).
-- `GAME_ARCHITECTURE_FULL.md`, `MOD_SOURCE.md`, `INSTALL_MOD.md`, `PATCH_LOG.md`, `NUTS_MOD_FINDINGS.md`, `PHONE_APK_SOURCE.md`, `TUTORIAL_ROOT_CAUSE.md` — Teknik analiz ve yama dokümantasyonu.
+## Güncel Unity 6000.0 LTS Proje Özeti (`main`)
+- **Detaylı Teknik Belge:** [README_EKOL2_V2_TAM_UNITY6_PROJESI.md](README_EKOL2_V2_TAM_UNITY6_PROJESI.md)
+- **Hedef Motor & Render:** Unity `6000.0 LTS` + URP RenderGraph (`17.0.3`)
+- **Resmî `.obb` İkili Kaynağı:** [`main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb`](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb) (`173.049.039` bayt, `SHA-256: 58E7BABDB441B92C24A4C2A56700E531A8286C8BF4172A906B7063FEEAD747BC`)
 
-## Kurulum & İndirme (APK + OBB)
-Hazır **APK** ve **165 MB OBB** dosyaları [v2.4-clean-mod GitHub Release](https://github.com/djoguzhan1/first-wood-war/releases/tag/v2.4-clean-mod) sayfasında herkese açık olarak barındırılmaktadır:
-- **APK (`12,48 MB`):** [FirstWoodWar_2.4_phone.apk](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/FirstWoodWar_2.4_phone.apk) (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`)
-- **OBB (`165,03 MB`):** [main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb) (`SHA-256: 58E7BABDB441B92C24A4C2A56700E531A8286C8BF4172A906B7063FEEAD747BC`)
-
-### ADB ile Kurulum (Kayıt & OBB Koruyarak)
-```bash
-adb install -r FirstWoodWar_2.4_phone.apk
-adb shell mkdir -p /sdcard/Android/obb/com.motion.firstwoodwar.strategy.castle.tower.defense
-adb push main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb /sdcard/Android/obb/com.motion.firstwoodwar.strategy.castle.tower.defense/
-```
-
-### Sıfırdan Derleme ve 4-Kapı Doğrulama
-```bash
-python build_mod.py --dll-only     # Yalnızca DLL yamalama + 4-kapı statik & ilspycmd doğrulama
-python build_mod.py --no-install   # İmzalı APK üret (kurulum yapmadan)
-python build_mod.py                # İmzalı APK üret ve bağlı cihaza adb install -r ile kur
-```
-*(Yerel derleme için `tools/dotnet8sdk/`, `tools/ilspycmd_9.1.0.7988/` ve Android `build-tools` gereklidir.)*
+### Kök Yapı
+1. **`Assets/Scenes/` (`46` `.unity` sahnesi):** `downloader`, `config`, `menu`, `mapPreloader`, `map1..map35` ve kapanış video sahneleri.
+2. **`Assets/Scripts/` & `Assets/Plugins/`:** Dondurulmuş çekirdek C# 9.0 kaynakları + `ManagedLegacy` DLL'ler.
+3. **`Assets/_Ekol2_Presentation/`:** `21` dikey sunum hücre modülü (`Pod_IIA..Pod_IIIC`), `Bootstrapper`, `RenderGraph`, PBR dokular, `.glb` modeller, `.wav` sesler ve URP Shader'lar.
+4. **`Assets/_OBB_Extracted_OriginalAssets/` & `Assets/StreamingAssets/Ekol2_OBB_GroundTruth/`:** Doğrudan `.obb` arşivinden çıkarılan `.obj` 3B ağlar, `.png` atlas dokuları ve `config.unity` / `35` harita JSON verileri.
+5. **`Darphane_Compiled_Proof_Binaries~/`:** Unity Editör derlemesiyle çakışmayan `~` dizinindeki Roslyn `.dll`/`.exe` ikilileri, SPIR-V `.spv` shader ikilileri ve `Kapı G0..G5` doğrulama kanıtları.
+6. **`Packages/` & `ProjectSettings/`:** Unity `6000.0 LTS` paket bildirimi ve proje ayarları.
