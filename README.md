@@ -18,6 +18,10 @@
 - `FirstWoodWar_2.4_phone.apk` — 4/4 doğrulama kapısından geçmiş, v1/v2/v3 imzalı hazır temiz APK (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`).
 - `GAME_ARCHITECTURE_FULL.md`, `MOD_SOURCE.md`, `INSTALL_MOD.md`, `PATCH_LOG.md`, `NUTS_MOD_FINDINGS.md`, `PHONE_APK_SOURCE.md`, `TUTORIAL_ROOT_CAUSE.md` — Teknik analiz ve yama dokümantasyonu.
 
+## Görsel Tasarım Konsepti — "Tutulma & İçten Yanma"
+- **Tam Konsept Galerisi & Detaylı Sanat Rehberi:** [design_concept_eclipse/README.md](design_concept_eclipse/README.md) (`1` ana referans + `8` tam ekran/birim/buton/efekt konsept görseli)
+- **Not:** Orijinal oyundaki tüm birim, kule, yetenek, büyü, mermi, harita ve menü **isimleri ile harita/oynanış mantığı değiştirilmeyecektir**; yalnızca görsel tasarım, malzeme, içten yanma efektleri, butonlar ve arayüz dili bu konsept tarzında uygulanacaktır.
+
 ## Kurulum & İndirme (APK + OBB)
 Hazır **APK** ve **165 MB OBB** dosyaları [v2.4-clean-mod GitHub Release](https://github.com/djoguzhan1/first-wood-war/releases/tag/v2.4-clean-mod) sayfasında herkese açık olarak barındırılmaktadır:
 - **APK (`12,48 MB`):** [FirstWoodWar_2.4_phone.apk](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/FirstWoodWar_2.4_phone.apk) (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`)
