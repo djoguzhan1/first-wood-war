@@ -1,0 +1,189 @@
+{
+  "schemaVersion": "1.0.0",
+  "theme": "First Wood War v2.4 — Tutulma & Icten Yanma (Solar Eclipse & Shou Sugi Ban Inner-Fire)",
+  "canonicalSources": [
+    "design_concept_eclipse/README.md",
+    "design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md",
+    "design_concept_eclipse/master_plan/MASTER_TASARIM_PLANI.md",
+    "design_concept_eclipse/master_plan/ANIMASYON_VE_KINETIK_PLANI.md"
+  ],
+  "locks": {
+    "LOCK-01": {
+      "katmanA_shaders": [
+        "Illumin-Diffuse",
+        "Illumin-VertexLit",
+        "Mobile-VertexLit-OnlyDirectionalLights",
+        "Mobile-VertexLit",
+        "Mobile-Diffuse",
+        "Mobile-Particle-Add",
+        "Mobile-Particle-Alpha",
+        "Particle Premultiply Blend",
+        "Unlit - Premultiplied Colored",
+        "Unlit - Premultiplied Colored (AlphaClip)",
+        "Unlit - Premultiplied Colored (SoftClip)",
+        "Unlit - Transparent Colored",
+        "Unlit - Transparent Colored (AlphaClip)",
+        "Unlit - Transparent Colored (SoftClip)",
+        "5TexturesUnlit",
+        "FX-Water"
+      ],
+      "katmanA_allowCustomGles2Binary": false,
+      "katmanA_preserveVanillaUVs": true,
+      "katmanB_shader": "EclipseCharredWood_URP",
+      "player5_activeCoronaEmission": true
+    },
+    "LOCK-02": {
+      "katmanA_maxPeakResidentPssMiB": 340,
+      "katmanA_maxObbMiB": 195,
+      "katmanA_minFps": 55,
+      "katmanA_targetFps": 60,
+      "katmanA_requireIsReadableFalse": true,
+      "katmanB_maxPeakResidentPssMiB": 220
+    },
+    "LOCK-03": {
+      "remasteredEnhanced": false,
+      "forbidFwwEnhancedDll": true,
+      "allowEclipseVisualFixesFlag": true,
+      "visualFixesWhitelist": [
+        "FxGateA_Add",
+        "LinkerVillageCatchColors",
+        "Players"
+      ]
+    },
+    "LOCK-04": {
+      "t3MaxCrackSurfacePercent": 50.0,
+      "tiers": {
+        "T0": { "level": 0, "minPct": 0.0, "maxPct": 0.0, "pulseHz": 0.0, "emissionMul": 0.0 },
+        "T1": { "level": 1, "minPct": 3.0, "maxPct": 6.0, "pulseHz": 0.25, "emissionMul": 1.15 },
+        "T1+": { "level": 2, "minPct": 8.0, "maxPct": 12.0, "pulseHz": 0.40, "emissionMul": 1.45 },
+        "T2": { "level": 3, "minPct": 16.0, "maxPct": 24.0, "pulseHz": 0.65, "emissionMul": 1.85 },
+        "T2+": { "level": 4, "minPct": 26.0, "maxPct": 34.0, "pulseHz": 0.85, "emissionMul": 2.25 },
+        "T3": { "level": 5, "minPct": 38.0, "maxPct": 48.0, "hardCapPct": 50.0, "pulseHz": 1.15, "emissionMul": 3.0 }
+      }
+    }
+  },
+  "palette": {
+    "surface": {
+      "charCore950": "#0D0E11",
+      "barkMatte900": "#181617",
+      "grainRidge850": "#242120",
+      "obsidianGlass920": "#12151A",
+      "obsidianRim600": "#7A7368",
+      "basalt820": "#26292E",
+      "pine840": "#2B3329",
+      "mossException740": "#3A422E"
+    },
+    "atmosphere": {
+      "stormSky800": "#2A2F38",
+      "ashMist500": "#6F7682",
+      "diamondCorona050": "#EEF3FA"
+    },
+    "factions": {
+      "Player0": {
+        "role": "Neutral / Locked / Empty",
+        "ash": "#202328",
+        "iron": "#4A5059",
+        "emission": 0.0
+      },
+      "Player1": {
+        "role": "Human Player (code Player1 / Castle1 / *_red)",
+        "core": "#FFFCE8",
+        "halo": "#FFD470",
+        "ember": "#D99226",
+        "emission": 2.4
+      },
+      "Player2": {
+        "role": "Enemy Bot (code Player2 / Castle2 / *_blue)",
+        "core": "#FF1A24",
+        "halo": "#9E0B14",
+        "spark": "#FF5238",
+        "emission": 2.3
+      },
+      "Player5": {
+        "role": "Neutral Road Guardians & 28 Campaign Bosses (neutralId=5)",
+        "core": "#C8D0DC",
+        "mist": "#6F7682",
+        "emission": 2.2
+      }
+    },
+    "typography": {
+      "ivory050": "#F5EFE0",
+      "muted300": "#B8B2A6",
+      "locked550": "#686D75",
+      "danger200": "#F2A3A6",
+      "outline": "#08090B"
+    }
+  },
+  "villageCatchColors": {
+    "Player1": {
+      "colors1_flashSmooth": "#FFFCE8",
+      "colors2_halfcirclesOnGround": "#FFD470",
+      "colors3_lightbeams": ["#FFFCE8", "#FFD470"],
+      "colors4_linesUpwards": "#FFFCE8",
+      "colors5_linesWide": "#D99226",
+      "colors6_runesOnGround": "#FFD470"
+    },
+    "Player2": {
+      "colors1_flashSmooth": "#FF1A24",
+      "colors2_halfcirclesOnGround": "#FF1A24",
+      "colors3_lightbeams": ["#FF1A24", "#9E0B14"],
+      "colors4_linesUpwards": "#FF1A24",
+      "colors5_linesWide": "#9E0B14",
+      "colors6_runesOnGround": "#FF1A24"
+    },
+    "Player5": {
+      "colors1_flashSmooth": "#C8D0DC",
+      "colors2_halfcirclesOnGround": "#C8D0DC",
+      "colors3_lightbeams": ["#C8D0DC", "#6F7682"],
+      "colors4_linesUpwards": "#C8D0DC",
+      "colors5_linesWide": "#6F7682",
+      "colors6_runesOnGround": "#C8D0DC"
+    }
+  },
+  "prohibitions": {
+    "purpleNeonHueDeg": [260, 315],
+    "purpleNeonMinSat": 0.20,
+    "purpleNeonMaxRatio": 0.0,
+    "warmBrownHueDeg": [18, 38],
+    "warmBrownMinSat": 0.30,
+    "warmBrownMaxRatio": 0.005,
+    "veto01SafeTextMaxLuminance": 0.04,
+    "veto01MinWcagContrast": 7.0,
+    "veto01CrackBorderPx": [16, 24],
+    "forbiddenEasingTypes": ["Bounce", "Elastic", "BackOutGt103"]
+  },
+  "kinetics": {
+    "curves": {
+      "EASE-CARBON-SETTLE": {
+        "bezier": [0.22, 1.0, 0.36, 1.0],
+        "durationMs": [160, 280],
+        "overshoot": 0.0
+      },
+      "EASE-EMBER-FLARE": {
+        "riseBezier": [0.08, 0.9, 0.2, 1.0],
+        "riseMs": [60, 90],
+        "fallBezier": [0.45, 0.0, 0.75, 1.0],
+        "fallMs": [320, 500],
+        "overshoot": 0.0
+      },
+      "EASE-CORONA-SWEEP": {
+        "bezier": [0.65, 0.0, 0.15, 1.0],
+        "durationMs": [220, 400],
+        "overshoot": 0.0
+      },
+      "EASE-ASH-DRIFT": {
+        "mode": "linear_plus_sine_drift",
+        "driftHz": 0.3,
+        "durationMs": [1500, 6000],
+        "overshoot": 0.0
+      }
+    },
+    "avSyncMaxDeltaMs": 16,
+    "bossTelegraphLeadMs": 400,
+    "emberQuenchMs": [550, 800],
+    "captureWaveMs": 450,
+    "buttonPressScale": 0.94,
+    "buttonPressMs": 70,
+    "buttonReleaseMs": 140
+  }
+}
