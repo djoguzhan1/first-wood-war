@@ -6,6 +6,10 @@
 > - **Harita ve Oynanış Mantığı Değişmez:** `35` haritanın coğrafyası, yol/köy/kale yerleşimi, savaş kuralları, ekonomi dengesi ve bot kısıtlaması (`calmLevelCappedBot`) aynen korunur.
 > - **Görsel Yön Tam Bu Tarzda Uygulanır:** Oyunun tüm ekranları, butonları, ikonları, 3B birlikleri (içten yanma efektleri dahil), kaleleri, kuleleri, köy kütükleri, mancınığı, parçacıkları ve geçiş animasyonları **birebir bu belgedeki "Güneş Tutulması & Yanmış Karbon Ağaç (İçten Yanma)" tasarım diliyle** üretilecektir.
 > - **Bağlayıcı Teknik Hakem Kilidi & Üst Düzey Animasyon Anayasası:** Planlama ve uygulama ekipleri için shader/UV/RAM/DLL hakem kararları (`LOCK-01..04`), `T0 → T3` içten yanma hareket dili, UI/savaş/büyü koreografisi ve Katman A (`v2.4`) / Katman B (`ARM64`) uygulama matrisi [ANIMATION_AND_TECH_LOCK.md](ANIMATION_AND_TECH_LOCK.md) dosyasında kilitlenmiştir.
+> - **Kodlamaya Hazır Nihai Master Plan Paketi (`%100` Çelişkisiz):**
+>   - **Ana Tasarım & Yol Haritası (`3.360 satır`):** [master_plan/MASTER_TASARIM_PLANI.md](master_plan/MASTER_TASARIM_PLANI.md)
+>   - **Kökten Tüm Oyun Animasyon, Parlama & Kinetik Planı (`2.684 satır`):** [master_plan/ANIMASYON_VE_KINETIK_PLANI.md](master_plan/ANIMASYON_VE_KINETIK_PLANI.md)
+>   - **Görsel İnteraktif HTML Raporu:** [master_plan/MASTER_RAPOR.html](master_plan/MASTER_RAPOR.html)
 
 ---
 

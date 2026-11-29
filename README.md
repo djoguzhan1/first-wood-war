@@ -21,6 +21,10 @@
 ## Görsel Tasarım Konsepti — "Tutulma & İçten Yanma"
 - **Tam Konsept Galerisi & Detaylı Sanat Rehberi:** [design_concept_eclipse/README.md](design_concept_eclipse/README.md) (`1` ana referans + `8` tam ekran/birim/buton/efekt konsept görseli)
 - **Teknik Hakem Kilidi & Üst Düzey Animasyon Anayasası (`LOCK-01..04` + `KİLİT-5`):** [design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md](design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md) (Planlama ekipleri için shader/RAM/DLL hakem kararları, üst düzey hareket/easing/kinetik sözlüğü ve Katman A / Katman B matrisi)
+- **Kodlamaya Hazır Nihai Master Plan Paketi (`LOCK-01..04` & `KİLİT-5` Doğrulanmış):**
+  - [design_concept_eclipse/master_plan/MASTER_TASARIM_PLANI.md](design_concept_eclipse/master_plan/MASTER_TASARIM_PLANI.md) (Tüm ekranlar, birimler, yapılar, 35 harita, sesler ve Faz 0–7 yol haritası)
+  - [design_concept_eclipse/master_plan/ANIMASYON_VE_KINETIK_PLANI.md](design_concept_eclipse/master_plan/ANIMASYON_VE_KINETIK_PLANI.md) (Kökten tüm oyun animasyon, parlama, efekt, easing ve ses-hareket senkron planı)
+  - [design_concept_eclipse/master_plan/MASTER_RAPOR.html](design_concept_eclipse/master_plan/MASTER_RAPOR.html) (Görsel özet HTML raporu)
 - **Not:** Orijinal oyundaki tüm birim, kule, yetenek, büyü, mermi, harita ve menü **isimleri ile harita/oynanış mantığı değiştirilmeyecektir**; yalnızca görsel tasarım, malzeme, içten yanma efektleri, butonlar, animasyonlar ve arayüz dili bu konsept tarzında uygulanacaktır.
 
 ## Kurulum & İndirme (APK + OBB)
