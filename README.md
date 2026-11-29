@@ -18,12 +18,17 @@
 - `FirstWoodWar_2.4_phone.apk` — 4/4 doğrulama kapısından geçmiş, v1/v2/v3 imzalı hazır temiz APK (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`).
 - `GAME_ARCHITECTURE_FULL.md`, `MOD_SOURCE.md`, `INSTALL_MOD.md`, `PATCH_LOG.md`, `NUTS_MOD_FINDINGS.md`, `PHONE_APK_SOURCE.md`, `TUTORIAL_ROOT_CAUSE.md` — Teknik analiz ve yama dokümantasyonu.
 
-## Kurulum & Derleme
-### Hazır APK Kurulumu (Kayıt & OBB Koruyarak)
+## Kurulum & İndirme (APK + OBB)
+Hazır **APK** ve **165 MB OBB** dosyaları [v2.4-clean-mod GitHub Release](https://github.com/djoguzhan1/first-wood-war/releases/tag/v2.4-clean-mod) sayfasında herkese açık olarak barındırılmaktadır:
+- **APK (`12,48 MB`):** [FirstWoodWar_2.4_phone.apk](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/FirstWoodWar_2.4_phone.apk) (`SHA-256: 32F0E6B1BEA13F073446662EC74B09B3641F6A8A712F2909820F278D2A4CCC26`)
+- **OBB (`165,03 MB`):** [main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb](https://github.com/djoguzhan1/first-wood-war/releases/download/v2.4-clean-mod/main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb) (`SHA-256: 58E7BABDB441B92C24A4C2A56700E531A8286C8BF4172A906B7063FEEAD747BC`)
+
+### ADB ile Kurulum (Kayıt & OBB Koruyarak)
 ```bash
 adb install -r FirstWoodWar_2.4_phone.apk
+adb shell mkdir -p /sdcard/Android/obb/com.motion.firstwoodwar.strategy.castle.tower.defense
+adb push main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb /sdcard/Android/obb/com.motion.firstwoodwar.strategy.castle.tower.defense/
 ```
-*(Oyunun 165 MB'lık `main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb` dosyası cihazda `/sdcard/Android/obb/com.motion.firstwoodwar.strategy.castle.tower.defense/` altında mevcut olmalıdır.)*
 
 ### Sıfırdan Derleme ve 4-Kapı Doğrulama
 ```bash
