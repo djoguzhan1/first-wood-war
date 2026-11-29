@@ -1,0 +1,33 @@
+{
+  "phase": 3,
+  "obb": {
+    "out_obb": "/working_dir/c_4f0302a2fd165dbd/repo/_build/faz3_release/main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb",
+    "mode": "clean_redeflate_repack",
+    "size_bytes": 187398241,
+    "size_mib": 178.717,
+    "sha256": "78C34BDA5E4658D9E9A2FEFFFB2DCBA2FEFF78122B4CDB4F70B6084500ABC810",
+    "tail_65558_md5": "19e3dd8208c95be39a3872e409cdb94d",
+    "verified_entries": 2366,
+    "stored_streaming_entries": 26
+  },
+  "apk": {
+    "out_apk": "/working_dir/c_4f0302a2fd165dbd/repo/_build/faz3_release/FirstWoodWar_2.4_eclipse_faz3.apk",
+    "size_bytes": 12439453,
+    "sha256": "266AC7A3890359F9801520BE67369970872211C8FA8D27DFE3845CEB64E453D2",
+    "settings_xml_md5": "19e3dd8208c95be39a3872e409cdb94d",
+    "zipalign_pass": true,
+    "apksigner_output": "Verifies\nVerified using v1 scheme (JAR signing): true\nVerified using v2 scheme (APK Signature Scheme v2): true\nVerified using v3 scheme (APK Signature Scheme v3): true\nVerified using v4 scheme (APK Signature Scheme v4): false\nVerified for SourceStamp: false\nNumber of signers: 1",
+    "settings_xml_tail_md5": "19e3dd8208c95be39a3872e409cdb94d"
+  },
+  "manifest_summary": {
+    "total_scenes": 46,
+    "total_shaders": 66,
+    "total_textures": 508,
+    "readable_textures": 1,
+    "total_materials": 282,
+    "total_skinned_mesh_renderers": 56,
+    "localization_languages": 8,
+    "box_colliders": 1730,
+    "monobehaviours": 24982
+  }
+}

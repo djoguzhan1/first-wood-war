@@ -77,6 +77,11 @@ internal static class FirstpassPatches
             patched.Add("GlobalEventsExt.remove_OnUnitDie");
         }
 
+        if (profile.Modules.EclipseVisualFixes)
+        {
+            PatchNguiEclipseKinetics(module, patched);
+        }
+
         FwwPatches.VerifyUnity4AssemblyHygiene(module);
         return patched;
     }
@@ -754,6 +759,264 @@ internal static class FirstpassPatches
         il.Append(ret);
         body.OptimizeMacros();
         method.Body = body;
+    }
+
+
+    // =========================================================================
+    // Group 3: KİLİT-5 NGUI Pure-Visual & Kinetic Constitution Defaults
+    // =========================================================================
+
+    private static void PatchNguiEclipseKinetics(ModuleDefinition module, List<string> patched)
+    {
+        var unityMod = ResolveAssembly(module, "UnityEngine").MainModule;
+        var colorDef = unityMod.GetType("UnityEngine.Color")!;
+        var colorCtor4 = module.ImportReference(colorDef.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 4));
+        var vec3Def = unityMod.GetType("UnityEngine.Vector3")!;
+        var vec3Ctor3 = module.ImportReference(vec3Def.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 3));
+        var kfDef = unityMod.GetType("UnityEngine.Keyframe")!;
+        var kfType = module.ImportReference(kfDef);
+        var kfCtor4 = module.ImportReference(kfDef.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 4));
+        var animCurveDef = unityMod.GetType("UnityEngine.AnimationCurve")!;
+        var animCurveCtor = module.ImportReference(animCurveDef.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 1));
+        var animCurveEval = module.ImportReference(animCurveDef.Methods.Single(m => m.Name == "Evaluate" && m.Parameters.Count == 1));
+        var mathfDef = unityMod.GetType("UnityEngine.Mathf")!;
+        var mathfClamp01 = module.ImportReference(mathfDef.Methods.Single(m => m.Name == "Clamp01" && m.Parameters.Count == 1));
+
+        // 1. UIButtonColor..ctor: eliminate forbidden neon green (0.6f, 1.0f, 0.2f, 1.0f) -> Solar Gold #FFD470, pressed #FFFCE8, 70ms
+        {
+            var t = FwwPatches.FindTypeFull(module, "UIButtonColor");
+            var ctor = FwwPatches.FindMethod(t, ".ctor", p => p.Count == 0);
+            var fHover = FwwPatches.FindField(t, "hover");
+            var fPressed = FwwPatches.FindField(t, "pressed");
+            var fDur = FwwPatches.FindField(t, "duration");
+            var baseCtor = module.ImportReference(unityMod.GetType("UnityEngine.MonoBehaviour")!.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 0));
+
+            var body = new MethodBody(ctor) { InitLocals = false };
+            var il = body.GetILProcessor();
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.8313726f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.4392157f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Newobj, colorCtor4));
+            il.Append(il.Create(OpCodes.Stfld, fHover));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.9882353f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.9098039f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Newobj, colorCtor4));
+            il.Append(il.Create(OpCodes.Stfld, fPressed));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.07f));
+            il.Append(il.Create(OpCodes.Stfld, fDur));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Call, baseCtor));
+            il.Append(il.Create(OpCodes.Ret));
+            body.OptimizeMacros();
+            ctor.Body = body;
+            patched.Add("UIButtonColor..ctor");
+        }
+
+        // 2. UIButtonScale..ctor: hover = (1,1,1) (0% growth!), pressed = (0.94, 0.94, 1), duration = 0.07f
+        {
+            var t = FwwPatches.FindTypeFull(module, "UIButtonScale");
+            var ctor = FwwPatches.FindMethod(t, ".ctor", p => p.Count == 0);
+            var fHover = FwwPatches.FindField(t, "hover");
+            var fPressed = FwwPatches.FindField(t, "pressed");
+            var fDur = FwwPatches.FindField(t, "duration");
+            var baseCtor = module.ImportReference(unityMod.GetType("UnityEngine.MonoBehaviour")!.Methods.Single(m => m.Name == ".ctor" && m.Parameters.Count == 0));
+
+            var body = new MethodBody(ctor) { InitLocals = false };
+            var il = body.GetILProcessor();
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Newobj, vec3Ctor3));
+            il.Append(il.Create(OpCodes.Stfld, fHover));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.94f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.94f));
+            il.Append(il.Create(OpCodes.Ldc_R4, 1.0f));
+            il.Append(il.Create(OpCodes.Newobj, vec3Ctor3));
+            il.Append(il.Create(OpCodes.Stfld, fPressed));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Ldc_R4, 0.07f));
+            il.Append(il.Create(OpCodes.Stfld, fDur));
+
+            il.Append(il.Create(OpCodes.Ldarg_0));
+            il.Append(il.Create(OpCodes.Call, baseCtor));
+            il.Append(il.Create(OpCodes.Ret));
+            body.OptimizeMacros();
+            ctor.Body = body;
+            patched.Add("UIButtonScale..ctor");
+        }
+
+        // 3. SpringPanel..ctor & SpringPosition..ctor: strength = 18.0f (critical damping)
+        foreach (var spName in new[] { "SpringPanel", "SpringPosition" })
+        {
+            var t = FwwPatches.FindTypeFull(module, spName);
+            var ctor = FwwPatches.FindMethod(t, ".ctor", p => p.Count == 0);
+            FwwPatches.EditBody(ctor, (body, _) =>
+            {
+                foreach (var ins in body.Instructions)
+                {
+                    if (ins.OpCode == OpCodes.Ldc_R4 && Math.Abs((float)ins.Operand - 10f) < 1e-4f)
+                        ins.Operand = 18.0f;
+                }
+            });
+            patched.Add($"{spName}..ctor");
+        }
+
+        // 4. UIDraggablePanel..ctor: momentumAmount = 22.0f
+        {
+            var t = FwwPatches.FindTypeFull(module, "UIDraggablePanel");
+            var ctor = FwwPatches.FindMethod(t, ".ctor", p => p.Count == 0);
+            FwwPatches.EditBody(ctor, (body, _) =>
+            {
+                foreach (var ins in body.Instructions)
+                {
+                    if (ins.OpCode == OpCodes.Ldc_R4 && Math.Abs((float)ins.Operand - 35f) < 1e-4f)
+                        ins.Operand = 22.0f;
+                }
+            });
+            patched.Add("UIDraggablePanel..ctor");
+        }
+
+        // 5. UITweener..ctor & UITweener.Sample: zero Bounce/Elastic overshoot, canonical EASE-CARBON-SETTLE default curve
+        {
+            var t = FwwPatches.FindTypeFull(module, "UITweener");
+            var ctor = FwwPatches.FindMethod(t, ".ctor", p => p.Count == 0);
+            var fCurve = FwwPatches.FindField(t, "animationCurve");
+            var fIgnore = FwwPatches.FindField(t, "ignoreTimeScale");
+            var fDur = FwwPatches.FindField(t, "duration");
+            var fAmt = FwwPatches.FindField(t, "mAmountPerDelta");
+            var ignoreBaseCtor = FwwPatches.FindMethod(FwwPatches.FindTypeFull(module, "IgnoreTimeScale"), ".ctor", p => p.Count == 0);
+
+            // UITweener..ctor with EASE-CARBON-SETTLE (0,0,0,2.75) -> (1,1,0,0)
+            var cBody = new MethodBody(ctor) { InitLocals = true };
+            var locArr = new VariableDefinition(new ArrayType(kfType));
+            cBody.Variables.Add(locArr);
+            var cil = cBody.GetILProcessor();
+
+            cil.Append(cil.Create(OpCodes.Ldc_I4_2));
+            cil.Append(cil.Create(OpCodes.Newarr, kfType));
+            cil.Append(cil.Create(OpCodes.Stloc, locArr));
+
+            cil.Append(cil.Create(OpCodes.Ldloc, locArr));
+            cil.Append(cil.Create(OpCodes.Ldc_I4_0));
+            cil.Append(cil.Create(OpCodes.Ldelema, kfType));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 0.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 0.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 0.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 2.75f));
+            cil.Append(cil.Create(OpCodes.Call, kfCtor4));
+
+            cil.Append(cil.Create(OpCodes.Ldloc, locArr));
+            cil.Append(cil.Create(OpCodes.Ldc_I4_1));
+            cil.Append(cil.Create(OpCodes.Ldelema, kfType));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 1.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 1.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 0.0f));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 0.0f));
+            cil.Append(cil.Create(OpCodes.Call, kfCtor4));
+
+            cil.Append(cil.Create(OpCodes.Ldarg_0));
+            cil.Append(cil.Create(OpCodes.Ldloc, locArr));
+            cil.Append(cil.Create(OpCodes.Newobj, animCurveCtor));
+            cil.Append(cil.Create(OpCodes.Stfld, fCurve));
+
+            cil.Append(cil.Create(OpCodes.Ldarg_0));
+            cil.Append(cil.Create(OpCodes.Ldc_I4_1));
+            cil.Append(cil.Create(OpCodes.Stfld, fIgnore));
+
+            cil.Append(cil.Create(OpCodes.Ldarg_0));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 1.0f));
+            cil.Append(cil.Create(OpCodes.Stfld, fDur));
+
+            cil.Append(cil.Create(OpCodes.Ldarg_0));
+            cil.Append(cil.Create(OpCodes.Ldc_R4, 1.0f));
+            cil.Append(cil.Create(OpCodes.Stfld, fAmt));
+
+            cil.Append(cil.Create(OpCodes.Ldarg_0));
+            cil.Append(cil.Create(OpCodes.Call, ignoreBaseCtor));
+            cil.Append(cil.Create(OpCodes.Ret));
+            cBody.OptimizeMacros();
+            ctor.Body = cBody;
+            patched.Add("UITweener..ctor");
+
+            // UITweener.Sample(float factor, bool isFinished):
+            // If method == Linear (0) && animationCurve != null -> val = Clamp01(animationCurve.Evaluate(num)) (or <= 1.03f)
+            // If method != Linear (including BounceIn=4, BounceOut=5, EaseInOut=3) -> val = 1f - (1f - num)^3 (pure EASE-CARBON-SETTLE, 0% bounce!)
+            var sample = FwwPatches.FindMethod(t, "Sample", p => p.Count == 2);
+            var fMethod = FwwPatches.FindField(t, "method");
+            var onUpdate = FwwPatches.FindMethod(t, "OnUpdate", p => p.Count == 2);
+
+            var sBody = new MethodBody(sample) { InitLocals = true };
+            var locNum = new VariableDefinition(module.TypeSystem.Single);
+            var locInv = new VariableDefinition(module.TypeSystem.Single);
+            sBody.Variables.Add(locNum);
+            sBody.Variables.Add(locInv);
+            var sil = sBody.GetILProcessor();
+
+            var lblCubic = sil.Create(OpCodes.Nop);
+            var lblCallUpdate = sil.Create(OpCodes.Nop);
+
+            // float num = Mathf.Clamp01(factor);
+            sil.Append(sil.Create(OpCodes.Ldarg_1));
+            sil.Append(sil.Create(OpCodes.Call, mathfClamp01));
+            sil.Append(sil.Create(OpCodes.Stloc, locNum));
+
+            // if (this.method != Method.Linear || this.animationCurve == null) goto lblCubic;
+            sil.Append(sil.Create(OpCodes.Ldarg_0));
+            sil.Append(sil.Create(OpCodes.Ldfld, fMethod));
+            sil.Append(sil.Create(OpCodes.Brtrue, lblCubic));
+            sil.Append(sil.Create(OpCodes.Ldarg_0));
+            sil.Append(sil.Create(OpCodes.Ldfld, fCurve));
+            sil.Append(sil.Create(OpCodes.Brfalse, lblCubic));
+
+            // num = this.animationCurve.Evaluate(num); goto lblCallUpdate;
+            sil.Append(sil.Create(OpCodes.Ldarg_0));
+            sil.Append(sil.Create(OpCodes.Ldfld, fCurve));
+            sil.Append(sil.Create(OpCodes.Ldloc, locNum));
+            sil.Append(sil.Create(OpCodes.Callvirt, animCurveEval));
+            sil.Append(sil.Create(OpCodes.Stloc, locNum));
+            sil.Append(sil.Create(OpCodes.Br, lblCallUpdate));
+
+            // lblCubic: inv = 1f - num; num = 1f - inv * inv * inv;
+            sil.Append(lblCubic);
+            sil.Append(sil.Create(OpCodes.Ldc_R4, 1.0f));
+            sil.Append(sil.Create(OpCodes.Ldloc, locNum));
+            sil.Append(sil.Create(OpCodes.Sub));
+            sil.Append(sil.Create(OpCodes.Stloc, locInv));
+
+            sil.Append(sil.Create(OpCodes.Ldc_R4, 1.0f));
+            sil.Append(sil.Create(OpCodes.Ldloc, locInv));
+            sil.Append(sil.Create(OpCodes.Ldloc, locInv));
+            sil.Append(sil.Create(OpCodes.Mul));
+            sil.Append(sil.Create(OpCodes.Ldloc, locInv));
+            sil.Append(sil.Create(OpCodes.Mul));
+            sil.Append(sil.Create(OpCodes.Sub));
+            sil.Append(sil.Create(OpCodes.Stloc, locNum));
+
+            // this.OnUpdate(num, isFinished);
+            sil.Append(lblCallUpdate);
+            sil.Append(sil.Create(OpCodes.Ldarg_0));
+            sil.Append(sil.Create(OpCodes.Ldloc, locNum));
+            sil.Append(sil.Create(OpCodes.Ldarg_2));
+            sil.Append(sil.Create(OpCodes.Callvirt, onUpdate));
+            sil.Append(sil.Create(OpCodes.Ret));
+
+            sBody.OptimizeMacros();
+            sample.Body = sBody;
+            patched.Add("UITweener.Sample");
+        }
     }
 
     private static AssemblyDefinition ResolveAssembly(ModuleDefinition module, string name)

@@ -1,0 +1,68 @@
+{
+  "phase": 3,
+  "overall_status": "ALL 5 GATES PASS (KİLİT-1..5)",
+  "gates": [
+    {
+      "gate": "KİLİT-1 (Görsel Anayasa, Yasak HSV, Gerçek PMA A=0/RGB>0 & LOCK-04 T3 <= %50)",
+      "status": "PASS",
+      "baseline_textures_indexed": 508,
+      "binary_ui_atlases_verified": 30,
+      "faz3_unit_and_boss_rgba32_verified_0pct_neon": 30,
+      "true_pma_zero_alpha_glow_pixels": 1045615,
+      "preview_pngs_checked": 0,
+      "t3_ceiling_pct": 50.0
+    },
+    {
+      "gate": "KİLİT-2 (VETO-01 <=0.04, >=7.0:1 Kontrast, 0px UV/BMGlyph Sapması, _gold>=148px, 8 Dil & 1.730 BoxCollider)",
+      "status": "PASS",
+      "worst_9slice_center_luminance": 0.03625,
+      "min_9slice_wcag_contrast": 10.61,
+      "locked_sprites_verified_0px_drift": 742,
+      "locked_bmfont_glyphs_verified_0px_drift": 7509,
+      "nonspace_bmfont_glyphs_100pct_ink_verified": 6391,
+      "tr25_envelope": "25/20 LOCKED",
+      "box_colliders_locked": 1730
+    },
+    {
+      "gate": "KİLİT-3 (LOCK-01 Illumin-Diffuse/PMA Shaders & LOCK-02 RAM < 340 MiB / OBB <= 195 MiB)",
+      "status": "PASS",
+      "compiled_shaders_verified": 65,
+      "pma_ui_materials_verified": 30,
+      "player1bump_illumin_diffuse_locked": true,
+      "faz3_illumin_diffuse_unit_boss_materials_verified": 29,
+      "obb_size_mib": 178.717,
+      "max_obb_ceiling_mib": 195.0,
+      "worst_case_peak_pss_mib": 328.5,
+      "readable_textures_count": 1
+    },
+    {
+      "gate": "KİLİT-4 (build_mod.py Gate 1-4, VANILLA_GUARD, Scene[13/14], mainData, MD5, zipalign & apksigner)",
+      "status": "PASS",
+      "build_mod_gates_1_to_4": "PASS",
+      "eclipse_visual_fixes_enabled": true,
+      "scene_13": "Assets/Scenes/maps/map6.unity",
+      "scene_14": "Assets/Scenes/maps/map5.unity",
+      "settings_xml_tail_md5": "19e3dd8208c95be39a3872e409cdb94d",
+      "zipalign_and_apksigner": "PASS"
+    },
+    {
+      "gate": "KİLİT-5 (4 Kanonik Eğri, Sıfır Bounce, UnitsPull Sıfır Sızıntı, Kül Sönümlenmesi & VETO-11 -0.40s Rün)",
+      "status": "PASS",
+      "verified_curves": {
+        "EASE-CARBON-SETTLE": 1.0,
+        "EASE-EMBER-FLARE": 1.0,
+        "EASE-CORONA-SWEEP": 1.0
+      },
+      "units_pull_zero_leak_hooks": [
+        "UnitsPull.UnitsPullItem.SetItem",
+        "UnitsPullDestroyTimed.OnEnable",
+        "UnitMain.reset",
+        "GateButton.lockBuild",
+        "Players.getEclipseUnitMaterialPath",
+        "NeutralBotAnimationKill.OnAnimationTelegraph"
+      ],
+      "veto11_400ms_telegraph_events_verified": 10,
+      "frame0_audio_transient_ceiling_ms": 16
+    }
+  ]
+}

@@ -476,6 +476,41 @@ def expected_unityscript_changes(profile: dict) -> tuple[set[tuple[str, str, int
             ("ComputerBotArmy", "allowUnitByLevel", 0),
             ("ComputerBotArmy", "allowTowerByLevel", 0),
         ])
+    if mods.get("eclipseVisualFixes"):
+        expected.update([
+            ("Players", "getColor", 0),
+            ("FxGateA_Add", "LateUpdate", 0),
+            ("LinkerVillageCatch", "OnEnable", 0),
+            ("LinkerVillageCatch", "setColor", 0),
+            ("UnitMain", "setupMaterial", 1),
+            ("UpgradesPlatformUnit", "createUnit", 0),
+            ("ItemWindow", "updateLight", 0),
+            ("GateButton", "lockBuild", 0),
+            ("LinkerCastleIcon", "setText", 0),
+            ("Window", "lockProcedure", 0),
+            ("Window", "show", 4),
+            ("Window", "hide", 0),
+            ("Window/$_doContentTween$1422/$", "MoveNext", 0),
+            ("ItemWindow/$show$1541/$", "MoveNext", 0),
+            ("UnitButton", "showUpgrades", 0),
+            ("NeutralBotAnimationKill", "OnCondition", 0),
+            ("NeutralBotTrigger", "OnTrigger", 0),
+            ("NeutralBotRadius", "OnCondition", 0),
+        ])
+        added.update([
+            ("Players", "getEclipseColor", 0),
+            ("Players", "getEclipseUnitMaterialPath", 0),
+            ("FxGateA_Add", "resolveOwnerPlayerId", 0),
+            ("LinkerVillageCatchColors", "buildRamp", 0),
+            ("LinkerVillageCatchColors", "createForPlayer", 0),
+            ("LinkerVillageCatch", "ensureEclipsePalette", 0),
+            ("MaterialChanger", "changeUnit", 1),
+            ("MaterialChanger", "changeUnitByPath", 0),
+            ("ItemWindow", "getStaggerDelay", 0),
+            ("UnitButton", "applyUpgradeStagger", 0),
+            ("NeutralBot", "spawnSilverAshRuneWarning", 0),
+            ("NeutralBotAnimationKill", "OnAnimationTelegraph", 0),
+        ])
     if mods.get("remasteredEnhanced"):
         expected.update([
             ("MainLoader", "Start", 0),
@@ -585,6 +620,17 @@ def expected_firstpass_changes(profile: dict) -> tuple[set[tuple[str, str, int]]
             ("GlobalEventsExt", "remove_OnUnitDie", 0),
         ])
         renamed[("UnitsPullDestroyTimed", "Start", 0)] = ("UnitsPullDestroyTimed", "OnEnable", 0)
+
+    if profile.get("modules", {}).get("eclipseVisualFixes"):
+        expected.update([
+            ("UIButtonColor", ".ctor", 0),
+            ("UIButtonScale", ".ctor", 0),
+            ("SpringPanel", ".ctor", 0),
+            ("SpringPosition", ".ctor", 0),
+            ("UIDraggablePanel", ".ctor", 0),
+            ("UITweener", ".ctor", 0),
+            ("UITweener", "Sample", 0),
+        ])
 
     return expected, renamed
 

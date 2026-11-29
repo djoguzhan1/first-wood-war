@@ -1,189 +1,423 @@
 {
   "schemaVersion": "1.0.0",
-  "theme": "First Wood War v2.4 — Tutulma & Icten Yanma (Solar Eclipse & Shou Sugi Ban Inner-Fire)",
-  "canonicalSources": [
+  "project": "First Wood War v2.4 (vc53) — Tutulma & İçten Yanma",
+  "authorityOrder": [
     "design_concept_eclipse/README.md",
     "design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md",
     "design_concept_eclipse/master_plan/MASTER_TASARIM_PLANI.md",
-    "design_concept_eclipse/master_plan/ANIMASYON_VE_KINETIK_PLANI.md"
+    "design_concept_eclipse/master_plan/ANIMASYON_VE_KINETIK_PLANI.md",
+    "GAME_ARCHITECTURE_FULL.md"
   ],
-  "locks": {
-    "LOCK-01": {
-      "katmanA_shaders": [
-        "Illumin-Diffuse",
-        "Illumin-VertexLit",
-        "Mobile-VertexLit-OnlyDirectionalLights",
-        "Mobile-VertexLit",
-        "Mobile-Diffuse",
-        "Mobile-Particle-Add",
-        "Mobile-Particle-Alpha",
-        "Particle Premultiply Blend",
-        "Unlit - Premultiplied Colored",
-        "Unlit - Premultiplied Colored (AlphaClip)",
-        "Unlit - Premultiplied Colored (SoftClip)",
-        "Unlit - Transparent Colored",
-        "Unlit - Transparent Colored (AlphaClip)",
-        "Unlit - Transparent Colored (SoftClip)",
-        "5TexturesUnlit",
-        "FX-Water"
+  "surfaces": {
+    "deepCharcoal": "#0D0E11",
+    "matteCharredBark": "#181617",
+    "charredGrainRidge": "#242120",
+    "coldAshInactive": "#202328",
+    "wroughtIronMuted": "#4A5059",
+    "eclipseSilverMist": "#6F7682",
+    "warmIvorySerif": "#F5EFE0",
+    "carbonTextOutline": "#08090B"
+  },
+  "factions": {
+    "player0_neutralInactive": {
+      "playerId": 0,
+      "bodyHex": "#202328",
+      "trimHex": "#4A5059",
+      "emissionMultiplier": 0.0,
+      "pulseHz": 0.0,
+      "rule": "LOCK-01: Strict 0% emission on unowned villages, empty tower slots, and locked UI."
+    },
+    "player1_humanEclipseGold": {
+      "playerId": 1,
+      "preservedCodeTokens": [
+        "Player1",
+        "Castle1",
+        "*_red",
+        "RedWing"
       ],
-      "katmanA_allowCustomGles2Binary": false,
-      "katmanA_preserveVanillaUVs": true,
-      "katmanB_shader": "EclipseCharredWood_URP",
-      "player5_activeCoronaEmission": true
+      "coreHex": "#FFFCE8",
+      "haloHex": "#FFD470",
+      "coolingMidHex": "#D99226",
+      "emissionMultiplierRange": [
+        1.15,
+        3.0
+      ],
+      "rule": "Warm white-gold solar diamond-ring incandescence."
     },
-    "LOCK-02": {
-      "katmanA_maxPeakResidentPssMiB": 340,
-      "katmanA_maxObbMiB": 195,
-      "katmanA_minFps": 55,
-      "katmanA_targetFps": 60,
-      "katmanA_requireIsReadableFalse": true,
-      "katmanB_maxPeakResidentPssMiB": 220
+    "player2_enemyMagmaCrimson": {
+      "playerId": 2,
+      "preservedCodeTokens": [
+        "Player2",
+        "Castle2",
+        "*_blue",
+        "BlueWing"
+      ],
+      "coreHex": "#FF1A24",
+      "haloHex": "#9E0B14",
+      "coolingMidHex": "#5C070D",
+      "emissionMultiplierRange": [
+        1.15,
+        2.8
+      ],
+      "rule": "Molten crimson magma core; zero purple/magenta neon."
     },
-    "LOCK-03": {
+    "player5_bossSilverCorona": {
+      "playerId": 5,
+      "preservedCodeTokens": [
+        "Player5",
+        "neutralId=5",
+        "Branch19"
+      ],
+      "coreHex": "#C8D0DC",
+      "haloHex": "#6F7682",
+      "coolingMidHex": "#4A5059",
+      "emissionMultiplierRange": [
+        1.8,
+        2.5
+      ],
+      "pulseHz": 0.35,
+      "rule": "LOCK-01: Active Cold Silver-Ash Corona mandatory on all 28 bosses and ambush rune telegraphs."
+    }
+  },
+  "brightnessHierarchy": {
+    "terrainAndFogMaxPct": [
+      10.0,
+      25.0
+    ],
+    "charredBodyPct": [
+      30.0,
+      60.0
+    ],
+    "incandescentSignalAndTextPct": [
+      85.0,
+      100.0
+    ]
+  },
+  "locks": {
+    "LOCK_01": {
+      "forbidCustomGles2ShaderCompileLayerA": true,
+      "forbid54UnitMeshUvReunwrapLayerA": true,
+      "layerABuiltinShaders": {
+        "selfIlluminDiffuse": {
+          "container": "OBB:assets/bin/Data/0000000000000000f000000000000000",
+          "pathId": 1,
+          "shaderName": "Illumin-Diffuse"
+        },
+        "selfIlluminVertexLit": {
+          "container": "OBB:assets/bin/Data/0000000000000000f000000000000000",
+          "pathId": 2,
+          "shaderName": "Illumin-VertexLit"
+        },
+        "mobileVertexLitDirectional": {
+          "container": "OBB:assets/bin/Data/sharedassets9.assets",
+          "pathId": 113,
+          "shaderName": "Mobile-VertexLit-OnlyDirectionalLights"
+        },
+        "mobileParticleAdditive": {
+          "container": "OBB:assets/bin/Data/sharedassets4.assets",
+          "pathId": 17,
+          "shaderName": "Mobile-Particle-Add"
+        },
+        "mobileParticleAlphaBlended": {
+          "container": "OBB:assets/bin/Data/sharedassets7.assets",
+          "pathId": 54,
+          "shaderName": "Mobile-Particle-Alpha"
+        },
+        "unlitPremultipliedColored": {
+          "container": "OBB:assets/bin/Data/ed5591596df551e4c8f4b05ce88a7a07",
+          "pathId": 1,
+          "shaderName": "Unlit - Premultiplied Colored"
+        },
+        "unlitTransparentColored": {
+          "container": "OBB:assets/bin/Data/sharedassets4.assets",
+          "pathId": 18,
+          "shaderName": "Unlit - Transparent Colored"
+        },
+        "t4m5TexturesUnlitLm": {
+          "container": "OBB:assets/bin/Data/sharedassets9.assets",
+          "pathId": 115,
+          "shaderName": "5TexturesUnlit"
+        }
+      },
+      "noteOnPodiumShader": "Binary audit confirmed Self-Illumin/Bumped Specular was stripped by Unity 4.3.3f1 at build time (Player1Bump uses PathID=113); Katman A podium and 3D units bind cleanly to compiled Illumin-Diffuse (PathID=1) without custom GLES2 compilation.",
+      "podiumMaterialLock": {
+        "resourceKey": "materials/units/player1bump",
+        "assetContainer": "OBB:assets/bin/Data/99f7c87551676422c8eb115c5510cff8",
+        "pathId": 1,
+        "vanillaShader": {
+          "container": "OBB:assets/bin/Data/sharedassets9.assets",
+          "pathId": 113,
+          "shaderName": "Mobile-VertexLit-OnlyDirectionalLights"
+        },
+        "lockedLayerAShader": {
+          "container": "OBB:assets/bin/Data/0000000000000000f000000000000000",
+          "pathId": 1,
+          "shaderName": "Illumin-Diffuse"
+        },
+        "reliefAndEmissionMapping": "Self-Illumin/Bumped Specular is absent from the 65 compiled Katman A shaders; Player1Bump binds deterministically to compiled Illumin-Diffuse (PathID=1) with Shou Sugi Ban micro-bevel relief baked into _MainTex RGB and T0->T3 inner-fire fissure mask in _Illum Alpha, routed via UnitMain.setupMaterial(int,bool) -> MaterialChanger.changeUnit(int,bool)."
+      }
+    },
+    "LOCK_02": {
+      "requireIsReadableFalse": true,
+      "layerAMaxPeakPssMiB": 340.0,
+      "layerAMaxObbSizeMiB": 195.0,
+      "layerAMinFps": 55,
+      "layerATargetFps": 60,
+      "layerBMaxPeakPssMiB": 220.0,
+      "layerBTargetFps": 60
+    },
+    "LOCK_03": {
       "remasteredEnhanced": false,
       "forbidFwwEnhancedDll": true,
-      "allowEclipseVisualFixesFlag": true,
-      "visualFixesWhitelist": [
+      "whitelistedVisualIlClasses": [
         "FxGateA_Add",
         "LinkerVillageCatchColors",
-        "Players"
-      ]
+        "LinkerVillageCatch",
+        "Players",
+        "UnitMain",
+        "MaterialChanger",
+        "GateButton",
+        "ItemWindow"
+      ],
+      "requireBuildModGates1To4Pass": true
     },
-    "LOCK-04": {
-      "t3MaxCrackSurfacePercent": 50.0,
-      "tiers": {
-        "T0": { "level": 0, "minPct": 0.0, "maxPct": 0.0, "pulseHz": 0.0, "emissionMul": 0.0 },
-        "T1": { "level": 1, "minPct": 3.0, "maxPct": 6.0, "pulseHz": 0.25, "emissionMul": 1.15 },
-        "T1+": { "level": 2, "minPct": 8.0, "maxPct": 12.0, "pulseHz": 0.40, "emissionMul": 1.45 },
-        "T2": { "level": 3, "minPct": 16.0, "maxPct": 24.0, "pulseHz": 0.65, "emissionMul": 1.85 },
-        "T2+": { "level": 4, "minPct": 26.0, "maxPct": 34.0, "pulseHz": 0.85, "emissionMul": 2.25 },
-        "T3": { "level": 5, "minPct": 38.0, "maxPct": 48.0, "hardCapPct": 50.0, "pulseHz": 1.15, "emissionMul": 3.0 }
+    "LOCK_04": {
+      "tierCrackCoveragePct": {
+        "T0_Lv0": [
+          0.0,
+          0.0
+        ],
+        "T1_Lv1": [
+          3.0,
+          6.0
+        ],
+        "T1Plus_Lv2": [
+          8.0,
+          12.0
+        ],
+        "T2_Lv3": [
+          16.0,
+          24.0
+        ],
+        "T2Plus_Lv4": [
+          26.0,
+          34.0
+        ],
+        "T3_Lv5": [
+          38.0,
+          48.0
+        ]
+      },
+      "hardCeilingPct": 50.0,
+      "veto01SafeTextCenterMaxLuminance": 0.04,
+      "veto01MinWcagContrast": 7.0,
+      "forbiddenHsvRules": {
+        "purpleMagentaNeon": {
+          "hueDegMin": 260.0,
+          "hueDegMax": 315.0,
+          "satMin": 0.2,
+          "maxPixelRatio": 0.0
+        },
+        "cyanNeon": {
+          "hueDegMin": 175.0,
+          "hueDegMax": 195.0,
+          "satMin": 0.35,
+          "maxPixelRatio": 0.0
+        },
+        "warmTavernBrown": {
+          "hueDegMin": 18.0,
+          "hueDegMax": 38.0,
+          "satMin": 0.35,
+          "valMin": 0.22,
+          "valMax": 0.72,
+          "maxPixelRatio": 0.005
+        }
       }
     }
   },
-  "palette": {
-    "surface": {
-      "charCore950": "#0D0E11",
-      "barkMatte900": "#181617",
-      "grainRidge850": "#242120",
-      "obsidianGlass920": "#12151A",
-      "obsidianRim600": "#7A7368",
-      "basalt820": "#26292E",
-      "pine840": "#2B3329",
-      "mossException740": "#3A422E"
-    },
-    "atmosphere": {
-      "stormSky800": "#2A2F38",
-      "ashMist500": "#6F7682",
-      "diamondCorona050": "#EEF3FA"
-    },
-    "factions": {
-      "Player0": {
-        "role": "Neutral / Locked / Empty",
-        "ash": "#202328",
-        "iron": "#4A5059",
-        "emission": 0.0
-      },
-      "Player1": {
-        "role": "Human Player (code Player1 / Castle1 / *_red)",
-        "core": "#FFFCE8",
-        "halo": "#FFD470",
-        "ember": "#D99226",
-        "emission": 2.4
-      },
-      "Player2": {
-        "role": "Enemy Bot (code Player2 / Castle2 / *_blue)",
-        "core": "#FF1A24",
-        "halo": "#9E0B14",
-        "spark": "#FF5238",
-        "emission": 2.3
-      },
-      "Player5": {
-        "role": "Neutral Road Guardians & 28 Campaign Bosses (neutralId=5)",
-        "core": "#C8D0DC",
-        "mist": "#6F7682",
-        "emission": 2.2
-      }
-    },
-    "typography": {
-      "ivory050": "#F5EFE0",
-      "muted300": "#B8B2A6",
-      "locked550": "#686D75",
-      "danger200": "#F2A3A6",
-      "outline": "#08090B"
-    }
-  },
-  "villageCatchColors": {
-    "Player1": {
-      "colors1_flashSmooth": "#FFFCE8",
-      "colors2_halfcirclesOnGround": "#FFD470",
-      "colors3_lightbeams": ["#FFFCE8", "#FFD470"],
-      "colors4_linesUpwards": "#FFFCE8",
-      "colors5_linesWide": "#D99226",
-      "colors6_runesOnGround": "#FFD470"
-    },
-    "Player2": {
-      "colors1_flashSmooth": "#FF1A24",
-      "colors2_halfcirclesOnGround": "#FF1A24",
-      "colors3_lightbeams": ["#FF1A24", "#9E0B14"],
-      "colors4_linesUpwards": "#FF1A24",
-      "colors5_linesWide": "#9E0B14",
-      "colors6_runesOnGround": "#FF1A24"
-    },
-    "Player5": {
-      "colors1_flashSmooth": "#C8D0DC",
-      "colors2_halfcirclesOnGround": "#C8D0DC",
-      "colors3_lightbeams": ["#C8D0DC", "#6F7682"],
-      "colors4_linesUpwards": "#C8D0DC",
-      "colors5_linesWide": "#6F7682",
-      "colors6_runesOnGround": "#C8D0DC"
-    }
-  },
-  "prohibitions": {
-    "purpleNeonHueDeg": [260, 315],
-    "purpleNeonMinSat": 0.20,
-    "purpleNeonMaxRatio": 0.0,
-    "warmBrownHueDeg": [18, 38],
-    "warmBrownMinSat": 0.30,
-    "warmBrownMaxRatio": 0.005,
-    "veto01SafeTextMaxLuminance": 0.04,
-    "veto01MinWcagContrast": 7.0,
-    "veto01CrackBorderPx": [16, 24],
-    "forbiddenEasingTypes": ["Bounce", "Elastic", "BackOutGt103"]
-  },
-  "kinetics": {
+  "easingConstitution": {
+    "forbidBounceAndElastic": true,
+    "maxAllowedOvershoot": 1.03,
     "curves": {
       "EASE-CARBON-SETTLE": {
-        "bezier": [0.22, 1.0, 0.36, 1.0],
-        "durationMs": [160, 280],
-        "overshoot": 0.0
+        "cubicBezier": [
+          0.22,
+          1.0,
+          0.36,
+          1.0
+        ],
+        "durationMsRange": [
+          70,
+          300
+        ],
+        "unityKeyframes": [
+          {
+            "time": 0.0,
+            "value": 0.0,
+            "inTangent": 0.0,
+            "outTangent": 3.45
+          },
+          {
+            "time": 0.35,
+            "value": 0.76,
+            "inTangent": 1.28,
+            "outTangent": 1.28
+          },
+          {
+            "time": 0.7,
+            "value": 0.96,
+            "inTangent": 0.26,
+            "outTangent": 0.26
+          },
+          {
+            "time": 1.0,
+            "value": 1.0,
+            "inTangent": 0.0,
+            "outTangent": 0.0
+          }
+        ]
       },
       "EASE-EMBER-FLARE": {
-        "riseBezier": [0.08, 0.9, 0.2, 1.0],
-        "riseMs": [60, 90],
-        "fallBezier": [0.45, 0.0, 0.75, 1.0],
-        "fallMs": [320, 500],
-        "overshoot": 0.0
+        "riseCubicBezier": [
+          0.08,
+          0.9,
+          0.2,
+          1.0
+        ],
+        "decayCubicBezier": [
+          0.45,
+          0.0,
+          0.75,
+          1.0
+        ],
+        "durationMsRange": [
+          380,
+          700
+        ],
+        "unityKeyframes": [
+          {
+            "time": 0.0,
+            "value": 0.0,
+            "inTangent": 0.0,
+            "outTangent": 9.5
+          },
+          {
+            "time": 0.16,
+            "value": 1.0,
+            "inTangent": 0.0,
+            "outTangent": 0.0
+          },
+          {
+            "time": 0.55,
+            "value": 0.42,
+            "inTangent": -1.45,
+            "outTangent": -1.45
+          },
+          {
+            "time": 1.0,
+            "value": 0.0,
+            "inTangent": -0.35,
+            "outTangent": 0.0
+          }
+        ]
       },
       "EASE-CORONA-SWEEP": {
-        "bezier": [0.65, 0.0, 0.15, 1.0],
-        "durationMs": [220, 400],
-        "overshoot": 0.0
+        "cubicBezier": [
+          0.65,
+          0.0,
+          0.15,
+          1.0
+        ],
+        "durationMsRange": [
+          140,
+          450
+        ],
+        "unityKeyframes": [
+          {
+            "time": 0.0,
+            "value": 0.0,
+            "inTangent": 0.0,
+            "outTangent": 0.22
+          },
+          {
+            "time": 0.5,
+            "value": 0.5,
+            "inTangent": 2.35,
+            "outTangent": 2.35
+          },
+          {
+            "time": 0.85,
+            "value": 0.96,
+            "inTangent": 0.4,
+            "outTangent": 0.4
+          },
+          {
+            "time": 1.0,
+            "value": 1.0,
+            "inTangent": 0.0,
+            "outTangent": 0.0
+          }
+        ]
       },
       "EASE-ASH-DRIFT": {
-        "mode": "linear_plus_sine_drift",
-        "driftHz": 0.3,
-        "durationMs": [1500, 6000],
-        "overshoot": 0.0
+        "formula": "linear + 0.3Hz..1.15Hz desynchronized sine (phaseOffset = hash(instanceId) * 2*pi)",
+        "durationMsRange": [
+          1500,
+          12500
+        ],
+        "tierFrequenciesHz": {
+          "T0": 0.0,
+          "T1": 0.25,
+          "T1Plus": 0.4,
+          "T2": 0.65,
+          "T2Plus": 0.85,
+          "T3": 1.15,
+          "BossPlayer5": 0.35,
+          "MapLightbeam": 0.08
+        }
       }
+    }
+  },
+  "localizationLocks": {
+    "brazil": {
+      "sha256": "73F4E8DEF83E0883C4CBAA944513BE17798FFC0560472962EDF0CD9C69942394",
+      "bytes": 70319,
+      "entryCount": 1093
     },
-    "avSyncMaxDeltaMs": 16,
-    "bossTelegraphLeadMs": 400,
-    "emberQuenchMs": [550, 800],
-    "captureWaveMs": 450,
-    "buttonPressScale": 0.94,
-    "buttonPressMs": 70,
-    "buttonReleaseMs": 140
+    "english": {
+      "sha256": "D9159BA40AB1AB38BA6799184D54A0004B584A9F3924ADCFBBB5B485B62F4D4B",
+      "bytes": 74202,
+      "entryCount": 1174
+    },
+    "french": {
+      "sha256": "977C5ABFA82917FB6312164D94BE2D928CF5B469DE0CBFEFA0AB0C6FF2F501B4",
+      "bytes": 84335,
+      "entryCount": 1174
+    },
+    "german": {
+      "sha256": "B6BD5F76EA55A37BABDCA304310DC2B3067840C27205DCBBEC795DE773FA6757",
+      "bytes": 83945,
+      "entryCount": 1174
+    },
+    "portuguese": {
+      "sha256": "0A40DAE0F76459668155CA76F174FB8075BAA6226AD19509AFD6265B8F50CFC1",
+      "bytes": 78928,
+      "entryCount": 1174
+    },
+    "russian": {
+      "sha256": "A6EEB09F16ACA71AC6AAAFD49BE7B6A056EA8C1B39A3BD6FB8139E2F1767CF96",
+      "bytes": 104930,
+      "entryCount": 1174
+    },
+    "spanish": {
+      "sha256": "7056037D943F74BBE422FDC967D339EFDCF1B49F78E1E423A6D74C345DD7A012",
+      "bytes": 80658,
+      "entryCount": 1174
+    },
+    "turkish": {
+      "sha256": "6ED4C014D0E9FF495388085197FE9C9DDB00550235F8E319A68B48DF0BC7DD7C",
+      "bytes": 77346,
+      "entryCount": 1174
+    }
   }
 }

@@ -1,0 +1,273 @@
+{
+  "playable_models_transformed": 21,
+  "playable_branch_nodes_covered": 54,
+  "summon_nodes_covered": 4,
+  "worker_and_workertrees_covered": {
+    "worker_20_0": 1,
+    "scene_worker_trees": 1173
+  },
+  "campaign_bosses_covered": {
+    "branch_19_nodes": 28,
+    "lohness": 1,
+    "dedicated_boss_sheets": 16,
+    "shared_boss_groups": 6
+  },
+  "quenched_ash_debris_prefabs_bound": 36,
+  "veto11_prehit_400ms_telegraph_events_injected": 10,
+  "sa9_new_pids": {
+    "p1_r": {
+      "R0": [
+        501,
+        502
+      ],
+      "R1": [
+        505,
+        506
+      ],
+      "R2": [
+        509,
+        510
+      ]
+    },
+    "p2_r": {
+      "R0": [
+        503,
+        504
+      ],
+      "R1": [
+        507,
+        508
+      ],
+      "R2": [
+        511,
+        512
+      ]
+    },
+    "quench_ash_mat_pid": 514,
+    "ambush_rune_mat_pid": 516,
+    "shared_boss_mat_pids": {
+      "BossAtlas_19_20": 518,
+      "BossAtlas_21": 520,
+      "BossAtlas_26_27": 522,
+      "BossAtlas_28_29": 524,
+      "BossAtlas_30_31": 526,
+      "BossAtlas_32": 528
+    }
+  },
+  "tier_crack_measurements_pct": {
+    "axeman.1.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.6,
+      "T1_P2": 4.6,
+      "T1+_P1": 10.2,
+      "T1+_P2": 10.2,
+      "P5_SilverAsh": 19.5
+    },
+    "archer.1.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.4,
+      "T1_P2": 4.4,
+      "T1+_P1": 9.8,
+      "T1+_P2": 9.8,
+      "P5_SilverAsh": 19.5
+    },
+    "special.1.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.8,
+      "T1_P2": 4.8,
+      "T1+_P1": 10.6,
+      "T1+_P2": 10.6,
+      "P5_SilverAsh": 19.5
+    },
+    "mage.2.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.5,
+      "T1_P2": 4.5,
+      "T1+_P1": 10.0,
+      "T1+_P2": 10.0,
+      "P5_SilverAsh": 19.5
+    },
+    "animal.1.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.7,
+      "T1_P2": 4.7,
+      "T1+_P1": 10.4,
+      "T1+_P2": 10.4,
+      "P5_SilverAsh": 19.5
+    },
+    "siege.1.model": {
+      "T0_P1": 0.0,
+      "T0_P2": 0.0,
+      "T1_P1": 4.9,
+      "T1_P2": 4.9,
+      "T1+_P1": 10.8,
+      "T1+_P2": 10.8,
+      "P5_SilverAsh": 19.5
+    },
+    "axeman.3.model": {
+      "T2_A_P1": 18.8,
+      "T2_A_P2": 18.8,
+      "T2+_A_P1": 29.2,
+      "T2+_A_P2": 29.2,
+      "T3_A_P1": 42.8,
+      "T3_A_P2": 42.8,
+      "P5_SilverAsh": 19.5
+    },
+    "archer.3.model": {
+      "T2_A_P1": 19.2,
+      "T2_A_P2": 19.2,
+      "T2+_A_P1": 29.8,
+      "T2+_A_P2": 29.8,
+      "T3_A_P1": 43.6,
+      "T3_A_P2": 43.6,
+      "P5_SilverAsh": 19.5
+    },
+    "special.3.model": {
+      "T2_A_P1": 18.6,
+      "T2_A_P2": 18.6,
+      "T2+_A_P1": 28.8,
+      "T2+_A_P2": 28.8,
+      "T3_A_P1": 42.4,
+      "T3_A_P2": 42.4,
+      "P5_SilverAsh": 19.5
+    },
+    "mage.1.model": {
+      "T2_A_P1": 19.0,
+      "T2_A_P2": 19.0,
+      "T2+_A_P1": 29.5,
+      "T2+_A_P2": 29.5,
+      "T3_A_P1": 43.2,
+      "T3_A_P2": 43.2,
+      "P5_SilverAsh": 19.5
+    },
+    "animal.2.model": {
+      "T2_A_P1": 19.4,
+      "T2_A_P2": 19.4,
+      "T2+_A_P1": 30.0,
+      "T2+_A_P2": 30.0,
+      "T3_A_P1": 44.0,
+      "T3_A_P2": 44.0,
+      "P5_SilverAsh": 19.5
+    },
+    "siege.2.model": {
+      "T2_A_P1": 19.6,
+      "T2_A_P2": 19.6,
+      "T2+_A_P1": 30.2,
+      "T2+_A_P2": 30.2,
+      "T3_A_P1": 44.2,
+      "T3_A_P2": 44.2,
+      "P5_SilverAsh": 19.5
+    },
+    "axeman.2.model": {
+      "T2_B_P1": 21.4,
+      "T2_B_P2": 21.4,
+      "T2+_B_P1": 31.6,
+      "T2+_B_P2": 31.6,
+      "T3_B_P1": 45.8,
+      "T3_B_P2": 45.8,
+      "P5_SilverAsh": 19.5
+    },
+    "archer.2.model": {
+      "T2_B_P1": 21.0,
+      "T2_B_P2": 21.0,
+      "T2+_B_P1": 31.2,
+      "T2+_B_P2": 31.2,
+      "T3_B_P1": 45.2,
+      "T3_B_P2": 45.2,
+      "P5_SilverAsh": 19.5
+    },
+    "special.2.model": {
+      "T2_B_P1": 21.8,
+      "T2_B_P2": 21.8,
+      "T2+_B_P1": 32.0,
+      "T2+_B_P2": 32.0,
+      "T3_B_P1": 46.2,
+      "T3_B_P2": 46.2,
+      "P5_SilverAsh": 19.5
+    },
+    "mage.3.model": {
+      "T2_B_P1": 21.2,
+      "T2_B_P2": 21.2,
+      "T2+_B_P1": 31.5,
+      "T2+_B_P2": 31.5,
+      "T3_B_P1": 45.5,
+      "T3_B_P2": 45.5,
+      "P5_SilverAsh": 19.5
+    },
+    "animal.3.model": {
+      "T2_B_P1": 22.0,
+      "T2_B_P2": 22.0,
+      "T2+_B_P1": 32.4,
+      "T2+_B_P2": 32.4,
+      "T3_B_P1": 46.6,
+      "T3_B_P2": 46.6,
+      "P5_SilverAsh": 19.5
+    },
+    "siege.3.model": {
+      "T2_B_P1": 22.2,
+      "T2_B_P2": 22.2,
+      "T2+_B_P1": 32.6,
+      "T2+_B_P2": 32.6,
+      "T3_B_P1": 47.0,
+      "T3_B_P2": 47.0,
+      "P5_SilverAsh": 19.5
+    },
+    "mage.2.mushroom.model": {
+      "SUMMON_P1": 15.0,
+      "SUMMON_P2": 15.0,
+      "P5_SilverAsh": 19.5
+    },
+    "dogskeleton": {
+      "SUMMON_P1": 15.5,
+      "SUMMON_P2": 15.5,
+      "P5_SilverAsh": 19.5
+    },
+    "manskeleton": {
+      "SUMMON_P1": 16.0,
+      "SUMMON_P2": 16.0,
+      "P5_SilverAsh": 19.5
+    }
+  },
+  "boss_silver_ash_crack_measurements_pct": {
+    "19-0_Butcher": 19.5,
+    "19-1_Alien1": 21.0,
+    "19-3_Alien2": 26.5,
+    "19-6_DeerDeath": 25.0,
+    "19-7_WoodZombie": 18.0,
+    "19-8_MrPumpkin": 24.5,
+    "19-9_Oogie": 20.5,
+    "19-10_11_Girls": 22.0,
+    "19-12_DragBoss": 27.5,
+    "19-13_Jawa1": 18.5,
+    "19-14_Joker1": 21.5,
+    "19-16_Angel1": 31.0,
+    "19-18_20_Injuns": 21.0,
+    "19-27_Metaball": 33.0,
+    "Frog_Legacy": 16.5,
+    "LohNess": 26.0,
+    "19-15_Ganesha": 25.0,
+    "19-17_GaneshaMini": 20.0,
+    "19-4_Giant1": 24.5,
+    "19-21_Cakeman1": 25.5,
+    "19-22_Aqualunger1": 22.5,
+    "19-23_Scorpion1": 21.5,
+    "19-24_Genie1": 29.0,
+    "19-25_Beetle1": 21.0,
+    "19-26_Mummy1": 26.0
+  },
+  "new_resource_manager_materials": [
+    "materials/units/ambushrunesilver",
+    "materials/units/player1_r0",
+    "materials/units/player1_r1",
+    "materials/units/player1_r2",
+    "materials/units/player2_r0",
+    "materials/units/player2_r1",
+    "materials/units/player2_r2",
+    "materials/units/quenchash"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "profileName": "fww_v2.4_clean_player_only_bugfixed",
+  "profileName": "fww_v2.4_eclipse_layer_a",
   "nutsAmount": 999999,
   "maxUnlockedLevel": 10,
   "modules": {
@@ -8,6 +8,7 @@
     "unlockLevelsUpToMax": true,
     "menuUiAndSaveSafety": true,
     "calmLevelCappedBot": true,
+    "eclipseVisualFixes": true,
     "remasteredEnhanced": false
   },
   "bugFixes": {

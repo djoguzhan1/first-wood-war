@@ -20,6 +20,7 @@ internal sealed class ModModules
     public bool UnlockLevelsUpToMax { get; set; } = true;
     public bool MenuUiAndSaveSafety { get; set; } = true;
     public bool CalmLevelCappedBot { get; set; } = true;
+    public bool EclipseVisualFixes { get; set; } = false;
     public bool RemasteredEnhanced { get; set; } = false;
 }
 
@@ -160,6 +161,11 @@ internal static class FwwPatches
 
         var bugPatched = BugfixPatches.ApplyUnityScriptFixes(module, profile);
         patched.AddRange(bugPatched);
+
+        if (profile.Modules.EclipseVisualFixes)
+        {
+            patched.AddRange(EclipseVisualPatches.Apply(module));
+        }
 
         if (enhancedRefs != null)
         {
