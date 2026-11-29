@@ -5,6 +5,7 @@
 > - **Orijinal İsimler Birebir Korunur:** Oyundaki tüm birlik, kule, yetenek, özel büyü, mermi, harita, başarım, danışman, menü ve buton **isimleri ve yerelleştirme (`Localization`) metinleri orijinal First Wood War v2.4'teki gibi kalacaktır.** Konsept görsellerinde yer alan açıklayıcı örnek başlık/etiketler yalnızca tasarım ve yerleşim gösterimi içindir; uygulama aşamasında oyunun kendi orijinal isimleri değiştirilmeden kullanılacaktır.
 > - **Harita ve Oynanış Mantığı Değişmez:** `35` haritanın coğrafyası, yol/köy/kale yerleşimi, savaş kuralları, ekonomi dengesi ve bot kısıtlaması (`calmLevelCappedBot`) aynen korunur.
 > - **Görsel Yön Tam Bu Tarzda Uygulanır:** Oyunun tüm ekranları, butonları, ikonları, 3B birlikleri (içten yanma efektleri dahil), kaleleri, kuleleri, köy kütükleri, mancınığı, parçacıkları ve geçiş animasyonları **birebir bu belgedeki "Güneş Tutulması & Yanmış Karbon Ağaç (İçten Yanma)" tasarım diliyle** üretilecektir.
+> - **Bağlayıcı Teknik Hakem Kilidi & Üst Düzey Animasyon Anayasası:** Planlama ve uygulama ekipleri için shader/UV/RAM/DLL hakem kararları (`LOCK-01..04`), `T0 → T3` içten yanma hareket dili, UI/savaş/büyü koreografisi ve Katman A (`v2.4`) / Katman B (`ARM64`) uygulama matrisi [ANIMATION_AND_TECH_LOCK.md](ANIMATION_AND_TECH_LOCK.md) dosyasında kilitlenmiştir.
 
 ---
 

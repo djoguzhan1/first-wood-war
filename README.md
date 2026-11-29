@@ -20,7 +20,8 @@
 
 ## Görsel Tasarım Konsepti — "Tutulma & İçten Yanma"
 - **Tam Konsept Galerisi & Detaylı Sanat Rehberi:** [design_concept_eclipse/README.md](design_concept_eclipse/README.md) (`1` ana referans + `8` tam ekran/birim/buton/efekt konsept görseli)
-- **Not:** Orijinal oyundaki tüm birim, kule, yetenek, büyü, mermi, harita ve menü **isimleri ile harita/oynanış mantığı değiştirilmeyecektir**; yalnızca görsel tasarım, malzeme, içten yanma efektleri, butonlar ve arayüz dili bu konsept tarzında uygulanacaktır.
+- **Teknik Hakem Kilidi & Üst Düzey Animasyon Anayasası (`LOCK-01..04` + `KİLİT-5`):** [design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md](design_concept_eclipse/ANIMATION_AND_TECH_LOCK.md) (Planlama ekipleri için shader/RAM/DLL hakem kararları, üst düzey hareket/easing/kinetik sözlüğü ve Katman A / Katman B matrisi)
+- **Not:** Orijinal oyundaki tüm birim, kule, yetenek, büyü, mermi, harita ve menü **isimleri ile harita/oynanış mantığı değiştirilmeyecektir**; yalnızca görsel tasarım, malzeme, içten yanma efektleri, butonlar, animasyonlar ve arayüz dili bu konsept tarzında uygulanacaktır.
 
 ## Kurulum & İndirme (APK + OBB)
 Hazır **APK** ve **165 MB OBB** dosyaları [v2.4-clean-mod GitHub Release](https://github.com/djoguzhan1/first-wood-war/releases/tag/v2.4-clean-mod) sayfasında herkese açık olarak barındırılmaktadır:
