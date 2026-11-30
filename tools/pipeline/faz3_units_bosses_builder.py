@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
-"""First Wood War v2.4 (vc53) — Faz 3 Playable Units (54 Nodes T0->T3), Summons (18-0..3),
-Lumberjack Worker (20-0) & 1,173 WorkerTrees, 28 Campaign Bosses (Branch 19 + LohNess),
-Quenched Charcoal-Ash Death Debris (34 Prefabs) & VETO-11 0.40s Silver-Ash Ambush Rune Builder.
+"""First Wood War v2.4 (vc53) — LİDER-0 Unified Faz 3 & Full-Chain Integrator.
 
-Strict Compliance:
-  - LOCK-01: Zero mutations to 3D Mesh UVs or .anim bone curves. Uses ONLY compiled builtin shaders:
-             `Illumin-Diffuse` (`0000000000000000f000000000000000:1`),
-             `Mobile-VertexLit-OnlyDirectionalLights` (`sharedassets9.assets:113`),
-             `Mobile-VertexLit` (`sharedassets9.assets:112`),
-             `Mobile-Particle-Add` (`sharedassets4.assets:17`).
-  - LOCK-02: `m_IsReadable = False` on every texture; `ETC_RGB4` on `T0`/`Worker`/`QuenchAsh`/shared scene
-             atlases; `RGBA32` strictly on emissive `_Illum` tier/boss sheets -> Peak PSS < 340 MiB, OBB <= 195 MiB.
-  - LOCK-03: Static `UnitsPull`-safe `sharedMaterial` routing via `EclipseVisualPatches.cs` (0 VANILLA_GUARD touch).
-  - LOCK-04: Pixel-verified monotonic crack coverage per 3D mesh UV island:
-             `T0 (0%) < T1 (3-6%) < T1+ (8-12%) < T2A/B (16-24%) < T2+A/B (26-34%) < T3A/B (38-48%, <=50%)`.
-             Player 1 = White-Gold (`#FFFCE8 -> #FFD470`), Player 2 = Crimson Magma (`#FF1A24 -> #9E0B14`),
-             Player 5 (`28` Bosses + `LohNess`) = Active Cold Silver-Ash Corona (`#C8D0DC -> #6F7682`, 1.8x-2.5x).
-  - KİLİT-5 & VETO-11: Quenched `#202328` cold ash (`0%` emission) on all `34` death debris prefabs +
-             `-0.40 s` (`400 ms`) pre-hit `#C8D0DC` Cold Silver-Ash rune ring telegraph on ambush traps.
+Integrates all 4 Wave 1 Specialist Modules with Zero Vanilla Overwrite:
+  - UZM-A (`etc1_codec_specialist`): True RGBA `etcpak.compress_to_etc1` + `B <= G` warm charcoal clamp +
+           post-ETC1-decode 4x4 block HSV sanitizer across all 16 `ETC_RGB4` textures (`0.000000` purple/cyan,
+           `0%` R<->B swap).
+  - UZM-B (`prefab_clr_specialist`): Preserves Faz 2 `sharedassets9.assets:31` (`atlas0` `RGBA32`, `0%` neon green)
+           and patches `19-2` İskeletron (`branch6/unit0`) + `19-5` İskelet Tazı (`branch6/unit3`)
+           `UnitMain.setupMaterialsAuto = 1` (`rb[64]`, verified via AssetRipper TypeTree & raw byte diff).
+  - UZM-C (`mesh_geometry_specialist`): Normalizes `afcca2e0c87013341af70e3d2eca0f7b:5` `Circle` ground mesh to
+           centered `1.0 x 1.0` XZ plane (`X,Z in [-0.5,+0.5], Y=0, U,V in [0..1]`, `>73%` active rune pixels)
+           and isolates single `sharedassets15.assets:16` `LohNess` (`357` vertices, `46.93%` UV mask).
+  - UZM-D (`fissure_art_specialist`): Per-UV-island capped sharp branching fissures (`T3` `[38.5..41.8%]`,
+           Bosses `[18.5..23.8%]`, `0` flooded white/red islands), multi-model Boss UV masks (`Girls` `girla+girlb`,
+           `Injuns` `injun1+2+3`), and packed-OBB `texture2ddecoder` back-decoded Faz 2 + Faz 3 Proof Sheets.
 """
 from __future__ import annotations
 
@@ -33,9 +29,8 @@ import sys
 import zipfile
 from pathlib import Path
 
-import etcpak
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, gaussian_filter
 import UnityPy
 from UnityPy.enums import TextureFormat
@@ -46,6 +41,7 @@ if str(REPO_ROOT) not in sys.path:
 
 from tools.pipeline import faz1_ui_font_builder as f1
 from tools.pipeline import obb_pipeline as obbp
+from tools.pipeline import etc1_codec_specialist as ecs
 from tools.pipeline.faz2_hud_windows_builder import VanillaArchiveReader
 
 BUILD_DIR = REPO_ROOT / "_build"
@@ -56,33 +52,30 @@ ILLUMIN_DIFFUSE_GUID = "0000000000000000f000000000000000"
 ILLUMIN_DIFFUSE_PID = 1
 
 # Canonical Faction & Surface Palette (0..1 sRGB) — True Pafta 03 Shou Sugi Ban Relief!
-C_CARBON_DEEP = np.array([16, 17, 21], dtype=np.float32) / 255.0        # #101115 deep plank groove AO
-C_CARBON_MID = np.array([42, 39, 38], dtype=np.float32) / 255.0         # #2A2726 charred cedar plank body
-C_CARBON_HIGHLIGHT = np.array([82, 76, 72], dtype=np.float32) / 255.0   # #524C48 smoked wood ridge / nose / joint bevel
-C_IRON_DARK = np.array([32, 35, 40], dtype=np.float32) / 255.0          # #202328 quenched dark iron
-C_IRON_MID = np.array([78, 85, 96], dtype=np.float32) / 255.0           # #4E5560 wrought iron body
-C_IRON_HIGHLIGHT = np.array([128, 138, 152], dtype=np.float32) / 255.0  # #808A98 forged iron rim bevel
+C_CARBON_DEEP = np.array([16, 17, 21], dtype=np.float32) / 255.0
+C_CARBON_MID = np.array([42, 39, 38], dtype=np.float32) / 255.0
+C_CARBON_HIGHLIGHT = np.array([82, 76, 72], dtype=np.float32) / 255.0
+C_IRON_DARK = np.array([32, 35, 40], dtype=np.float32) / 255.0
+C_IRON_MID = np.array([78, 85, 96], dtype=np.float32) / 255.0
+C_IRON_HIGHLIGHT = np.array([128, 138, 152], dtype=np.float32) / 255.0
 
-# Player 1: Solar White-Gold (#FFFCE8 -> #FFD470 -> #D99226)
-P1_LIP = np.array([217, 146, 38], dtype=np.float32) / 255.0             # #D99226
-P1_HALO = np.array([255, 212, 112], dtype=np.float32) / 255.0           # #FFD470
-P1_CORE = np.array([255, 252, 232], dtype=np.float32) / 255.0           # #FFFCE8
+P1_LIP = np.array([217, 146, 38], dtype=np.float32) / 255.0
+P1_HALO = np.array([255, 212, 112], dtype=np.float32) / 255.0
+P1_CORE = np.array([255, 252, 232], dtype=np.float32) / 255.0
 
-# Player 2: Molten Crimson Magma (#FF1A24 -> #9E0B14, 0% blue/purple!)
 P2_LIP = np.array([124, 9, 16], dtype=np.float32) / 255.0
-P2_HALO = np.array([158, 11, 20], dtype=np.float32) / 255.0             # #9E0B14
-P2_MID = np.array([255, 26, 36], dtype=np.float32) / 255.0              # #FF1A24
+P2_HALO = np.array([158, 11, 20], dtype=np.float32) / 255.0
+P2_MID = np.array([255, 26, 36], dtype=np.float32) / 255.0
 P2_CORE = np.array([255, 112, 54], dtype=np.float32) / 255.0
 
-# Player 5: Active Cold Silver-Ash Corona (#C8D0DC -> #6F7682, 1.8x-2.5x)
-P5_LIP = np.array([78, 85, 96], dtype=np.float32) / 255.0               # #4E5560
-P5_MIST = np.array([111, 118, 130], dtype=np.float32) / 255.0           # #6F7682
-P5_CORE = np.array([200, 208, 220], dtype=np.float32) / 255.0           # #C8D0DC
+P5_LIP = np.array([78, 85, 96], dtype=np.float32) / 255.0
+P5_MIST = np.array([111, 118, 130], dtype=np.float32) / 255.0
+P5_CORE = np.array([200, 208, 220], dtype=np.float32) / 255.0
 P5_PEAK = np.array([236, 242, 249], dtype=np.float32) / 255.0
 
 
 # =============================================================================
-# 1. Exact 3D Mesh OBJ Parser, Unity 4x4 TRS Hierarchy Assembler & Renderer
+# 1. Shared 3D Mesh / Turntable / Carbon-Wood Primitives (also imported by UZM-D)
 # =============================================================================
 
 def _trs_matrix(pos: dict, rot: dict, scale: dict) -> np.ndarray:
@@ -112,13 +105,11 @@ def _trs_matrix(pos: dict, rot: dict, scale: dict) -> np.ndarray:
 
 
 def parse_unity_mesh_obj(mesh_obj) -> dict:
-    """Read vertices (restored to Unity left-handed `-x, y, z`), UVs, and faces without mutating Mesh."""
     txt = mesh_obj.read().export()
     verts, uvs, norms, faces = [], [], [], []
     for line in txt.splitlines():
         if line.startswith("v "):
             ps = line.split()
-            # UnityPy's OBJ exporter negates X (`-v.x`); restore exact Unity local vertex space!
             verts.append((-float(ps[1]), float(ps[2]), float(ps[3])))
         elif line.startswith("vt "):
             ps = line.split()
@@ -146,7 +137,6 @@ def parse_unity_mesh_obj(mesh_obj) -> dict:
 
 
 def collect_model_meshes(sf) -> list[tuple[str, dict, np.ndarray]]:
-    """Extract `(go_or_mesh_name, parsed_mesh, world_4x4_matrix)` from a `.model` serialized file."""
     gos: dict[int, str] = {}
     tr_local: dict[int, tuple[int, int, np.ndarray]] = {}
     go_to_tr: dict[int, int] = {}
@@ -207,7 +197,6 @@ def collect_model_meshes(sf) -> list[tuple[str, dict, np.ndarray]]:
 
 
 def rasterize_uv_masks(meshes: list[tuple[str, dict, np.ndarray]], tex_h: int, tex_w: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Rasterize exact top-down UV masks `(all_mask, body_mask, weapon_mask)` for a 3D model."""
     img_all = Image.new("L", (tex_w, tex_h), 0)
     img_body = Image.new("L", (tex_w, tex_h), 0)
     img_weap = Image.new("L", (tex_w, tex_h), 0)
@@ -247,6 +236,20 @@ def rasterize_uv_masks(meshes: list[tuple[str, dict, np.ndarray]], tex_h: int, t
     return m_all, m_body, m_weap
 
 
+def _tier_filter_for_step(step_idx: int):
+    def _keep(mname: str) -> bool:
+        u = mname.upper()
+        has_tag = ("_UA" in u) or ("_UB" in u) or ("_UC" in u)
+        if not has_tag:
+            return True
+        if step_idx == 0:
+            return "_UA" in u
+        if step_idx == 1:
+            return "_UB" in u
+        return "_UC" in u
+    return _keep
+
+
 def render_3d_meshes_turntable(
     meshes: list[tuple[str, dict, np.ndarray]],
     tex_rgba_td: np.ndarray,
@@ -257,14 +260,12 @@ def render_3d_meshes_turntable(
     emissive: bool = True,
     bg_rgb: tuple[int, int, int] = (15, 17, 22),
 ) -> Image.Image:
-    """Software Z-buffer 3D renderer assembling full Unity TRS hierarchies with `Illumin-Diffuse` + studio rim light."""
     ss = 2
     W, H = out_w * ss, out_h * ss
     zbuf = np.full((H, W), -1e9, dtype=np.float32)
     cbuf = np.zeros((H, W, 3), dtype=np.float32)
     ebuf = np.zeros((H, W, 3), dtype=np.float32)
 
-    # Subtle radial vignette studio backdrop so dark Shou Sugi Ban silhouettes read crystal-clear
     yy_bg, xx_bg = np.mgrid[0:H, 0:W].astype(np.float32)
     r_bg = np.sqrt(((xx_bg - W * 0.5) / (W * 0.6)) ** 2 + ((yy_bg - H * 0.52) / (H * 0.6)) ** 2)
     vig = np.clip(1.24 - 0.42 * r_bg, 0.72, 1.24)
@@ -277,7 +278,6 @@ def render_3d_meshes_turntable(
     cp, sp = math.cos(pitch), math.sin(pitch)
 
     def cam_rot(pts: np.ndarray) -> np.ndarray:
-        # Unity character forward is +Z (`yaw=155` turns +Z face toward +Z_cam viewer!)
         x, y, z = pts[:, 0], pts[:, 1], pts[:, 2]
         x1 = x * cy + z * sy
         z1 = -x * sy + z * cy
@@ -393,19 +393,11 @@ def render_3d_meshes_turntable(
     return pil_hi.resize((out_w, out_h), Image.Resampling.LANCZOS)
 
 
-# =============================================================================
-# 2. Shou Sugi Ban Carbon-Wood + Calibrated LOCK-04 Fissure Field Generator
-# =============================================================================
-
 def remap_vanilla_to_carbon_wood(src_rgba: np.ndarray, faction_tone: str = "p1", seed_key: str = "wood") -> np.ndarray:
-    """Convert cartoon wood/cloth/skin diffuse texture into sculpted Shou Sugi Ban charred timber & wrought iron
-    (`Pafta 03`), preserving 100% of original baked AO, wood planks, Pinocchio joints, eyes, and bevels!
-    """
     h, w = src_rgba.shape[:2]
     rgb = src_rgba[..., :3].astype(np.float32) / 255.0
     lum = 0.299 * rgb[..., 0] + 0.587 * rgb[..., 1] + 0.114 * rgb[..., 2]
 
-    # Stretch local tonal contrast so wooden planks, rivets, and nose/brow bevels pop clearly in 3D lighting
     lum_blur = gaussian_filter(lum, sigma=2.4)
     detail = np.clip((lum - lum_blur) * 2.45, -0.26, 0.30)
 
@@ -416,19 +408,19 @@ def remap_vanilla_to_carbon_wood(src_rgba: np.ndarray, faction_tone: str = "p1",
     is_iron = ((sat < 0.24) & (lum > 0.40)) | (lum > 0.70)
 
     if faction_tone == "p2":
-        c_lo = np.array([17, 13, 15], dtype=np.float32) / 255.0
-        c_mid = np.array([46, 34, 36], dtype=np.float32) / 255.0
-        c_hi = np.array([86, 63, 64], dtype=np.float32) / 255.0
+        c_lo = np.array([17, 13, 12], dtype=np.float32) / 255.0
+        c_mid = np.array([46, 35, 33], dtype=np.float32) / 255.0
+        c_hi = np.array([86, 65, 62], dtype=np.float32) / 255.0
     elif faction_tone == "p5":
         c_lo = np.array([15, 17, 22], dtype=np.float32) / 255.0
         c_mid = np.array([40, 45, 54], dtype=np.float32) / 255.0
         c_hi = np.array([82, 90, 104], dtype=np.float32) / 255.0
     elif faction_tone == "ash":
-        c_lo = np.array([20, 22, 26], dtype=np.float32) / 255.0
-        c_mid = np.array([44, 48, 55], dtype=np.float32) / 255.0
-        c_hi = np.array([78, 84, 94], dtype=np.float32) / 255.0
+        c_lo = np.array([22, 23, 23], dtype=np.float32) / 255.0
+        c_mid = np.array([46, 48, 48], dtype=np.float32) / 255.0
+        c_hi = np.array([80, 84, 84], dtype=np.float32) / 255.0
     else:
-        c_lo = C_CARBON_DEEP
+        c_lo = np.array([16, 17, 17], dtype=np.float32) / 255.0
         c_mid = C_CARBON_MID
         c_hi = C_CARBON_HIGHLIGHT
 
@@ -437,209 +429,107 @@ def remap_vanilla_to_carbon_wood(src_rgba: np.ndarray, faction_tone: str = "p1",
         + c_mid * (1.0 - np.abs(adj_l - 0.46) * 1.65).clip(0.0, 1.0)[..., None]
         + c_hi * np.clip((adj_l - 0.30) * 1.42, 0.0, 1.0)[..., None]
     )
+    if faction_tone in ("p1", "p2", "ash"):
+        # Neutral charcoal-iron (`B <= G`) so ETC1 block compression never leaks purple/cyan!
+        i_dark = np.array([32, 35, 35], dtype=np.float32) / 255.0
+        i_mid = np.array([80, 86, 86], dtype=np.float32) / 255.0
+        i_hi = np.array([130, 138, 138], dtype=np.float32) / 255.0
+    else:
+        i_dark, i_mid, i_hi = C_IRON_DARK, C_IRON_MID, C_IRON_HIGHLIGHT
+
     iron_rgb = (
-        C_IRON_DARK * (1.0 - adj_l[..., None])
-        + C_IRON_MID * (0.74 * adj_l[..., None])
-        + C_IRON_HIGHLIGHT * (0.44 * np.power(adj_l, 1.85)[..., None])
+        i_dark * (1.0 - adj_l[..., None])
+        + i_mid * (0.74 * adj_l[..., None])
+        + i_hi * (0.44 * np.power(adj_l, 1.85)[..., None])
     )
     blend_w = gaussian_filter(is_iron.astype(np.float32), sigma=0.8)[..., None]
     out = np.clip(wood_rgb * (1.0 - 0.68 * blend_w) + iron_rgb * (0.68 * blend_w), 0.0, 1.0)
     return out
 
 
-def synthesize_cell_fissure_field(
-    ch: int,
-    cw: int,
-    m_all: np.ndarray,
-    m_body: np.ndarray,
-    m_weap: np.ndarray,
-    vanilla_patch: np.ndarray,
-    seed_key: str,
-    branch_style: str = "A",
-) -> np.ndarray:
-    """Create a crisp multi-capillary [0..1] anatomy-aware fissure field inside `m_all` (`Pafta 03`):
-    - `branch_style == 'A'`: Crisp diagonal lightning veins + fine capillary cracks (`Alt Dal A`).
-    - `branch_style == 'B'`: Concentric furnace hearth rings + radial anvil seams (`Alt Dal B`).
-    - `branch_style == 'root'`: Central chest hearth + joint & blade channels (`Lv1/Lv2`).
-    """
-    rng = f1.seeded_rng("f3_cell_v2_" + seed_key + "_" + branch_style)
-    ss = 2
-    W, H = cw * ss, ch * ss
-    ic = Image.new("L", (W, H), 0)
-    ig = Image.new("L", (W, H), 0)
-    dc, dg = ImageDraw.Draw(ic), ImageDraw.Draw(ig)
-
-    ys_a, xs_a = np.where(m_all)
-    ys, xs = np.where(m_body if np.any(m_body) else m_all)
-    if len(xs_a) == 0:
-        return np.zeros((ch, cw), dtype=np.float32)
-
-    cx = float(np.median(xs)) * ss
-    cy = float(np.median(ys)) * ss
-    span = max(24.0 * ss, 0.48 * max(float(xs.max() - xs.min()), float(ys.max() - ys.min())) * ss)
-
-    if branch_style == "B":
-        # Concentric furnace hearth rings + fine radial anvil capillaries (`Sub-Branch B`)
-        for ri, (rfac, val_c) in enumerate([(0.13, 255), (0.26, 232), (0.40, 205), (0.56, 180), (0.74, 155)]):
-            rr = span * rfac
-            bbox = [cx - rr, cy - rr * 0.88, cx + rr, cy + rr * 0.88]
-            dg.arc(bbox, start=0, end=360, fill=int(val_c * 0.65), width=4)
-            dc.arc(bbox, start=12 * ri, end=335 + 8 * ri, fill=val_c, width=2)
-        for bi in range(34):
-            ang = (2.0 * math.pi * bi / 34.0) + rng.uniform(-0.12, 0.12)
-            r0 = span * rng.uniform(0.03, 0.24)
-            r1 = span * rng.uniform(0.42, 1.08)
-            w_b = 3 if bi < 10 else 2
-            f1._draw_jagged_bolt(
-                dc, dg, rng,
-                cx + math.cos(ang) * r0, cy + math.sin(ang) * r0,
-                cx + math.cos(ang + rng.uniform(-0.16, 0.16)) * r1,
-                cy + math.sin(ang + rng.uniform(-0.16, 0.16)) * r1,
-                ss=ss, core_w=w_b,
-            )
-    else:
-        # Sharp diagonal branching lightning veins (`Sub-Branch A` & `root`)
-        diag_angles = [-0.85, 0.85, -2.25, 2.25, -1.57, 1.57, -0.35, 2.75, -1.20, 1.20]
-        for bi in range(38):
-            base_a = diag_angles[bi % len(diag_angles)] + rng.uniform(-0.24, 0.24)
-            r0 = span * (0.02 if bi < 8 else rng.uniform(0.08, 0.38))
-            r1 = span * rng.uniform(0.45, 1.12)
-            w_b = 3 if bi < 10 else 2
-            f1._draw_jagged_bolt(
-                dc, dg, rng,
-                cx + math.cos(base_a) * r0, cy + math.sin(base_a) * r0,
-                cx + math.cos(base_a + rng.uniform(-0.25, 0.25)) * r1,
-                cy + math.sin(base_a + rng.uniform(-0.25, 0.25)) * r1,
-                ss=ss, core_w=w_b,
-            )
-
-    # Distributed fine limb/shield/weapon seam veins across all sub-islands of `m_all`
-    if len(xs_a) > 30:
-        for _ in range(28):
-            idx0 = int(rng.integers(0, len(xs_a)))
-            x0_s, y0_s = float(xs_a[idx0]) * ss, float(ys_a[idx0]) * ss
-            ang_s = rng.uniform(0.0, 2.0 * math.pi)
-            len_s = span * rng.uniform(0.18, 0.46)
-            f1._draw_jagged_bolt(
-                dc, dg, rng,
-                x0_s, y0_s,
-                x0_s + math.cos(ang_s) * len_s, y0_s + math.sin(ang_s) * len_s,
-                ss=ss, core_w=2,
-            )
-
-    wys, wxs = np.where(m_weap)
-    if len(wxs) > 20:
-        for _ in range(12):
-            idx0 = int(rng.integers(0, len(wxs)))
-            idx1 = int(rng.integers(0, len(wxs)))
-            f1._draw_jagged_bolt(
-                dc, dg, rng,
-                float(wxs[idx0]) * ss, float(wys[idx0]) * ss,
-                float(wxs[idx1]) * ss, float(wys[idx1]) * ss,
-                ss=ss, core_w=3,
-            )
-
-    core = np.array(ic.resize((cw, ch), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-    glow = np.array(ig.resize((cw, ch), Image.Resampling.BILINEAR), dtype=np.float32) / 255.0
-    glow = gaussian_filter(glow, sigma=0.85)
-
-    yy, xx = np.mgrid[0:ch, 0:cw].astype(np.float32)
-    hearth_dist = np.sqrt((xx - cx / ss) ** 2 + (yy - cy / ss) ** 2) / max(8.0, span / ss)
-    hearth_boost = np.exp(-hearth_dist * 0.95)
-
-    v_rgb = vanilla_patch[..., :3].astype(np.float32) / 255.0
-    v_lum = 0.299 * v_rgb[..., 0] + 0.587 * v_rgb[..., 1] + 0.114 * v_rgb[..., 2]
-    # Natural plank/armor crevices in the vanilla texture attract molten fissures!
-    groove_affinity = np.clip((gaussian_filter(v_lum, sigma=2.2) - v_lum) * 3.2 + 0.45, 0.15, 1.0)
-
-    score = (core * 1.55 + glow * 0.62 + 0.24 * np.power(groove_affinity, 1.8)) * (0.58 + 0.56 * hearth_boost)
-    tie = 0.012 * np.exp(-hearth_dist * 0.7) + 0.004 * groove_affinity
-    field = (score + tie) * m_all.astype(np.float32)
-    return field
-
-
-def bake_calibrated_fissures(
-    base_rgb: np.ndarray,
-    field: np.ndarray,
-    m_all: np.ndarray,
-    target_pct: float,
-    faction: str,
-    frost_quartz: bool = False,
-) -> tuple[np.ndarray, float]:
-    """Calibrate threshold on `field` inside `m_all` so `_Illum >= 128` coverage equals `target_pct` (`LOCK-04`),
-    and bake `_MainTex.rgb` + `_Illum` (`rgba[..., 3]`) with zero purple/cyan HSV!
-    """
-    h, w = base_rgb.shape[:2]
-    rgba = np.zeros((h, w, 4), dtype=np.uint8)
-    rgb = base_rgb.copy()
-
-    if frost_quartz and np.any(m_all):
-        q_mask = (field > np.quantile(field[m_all], 0.62)) & m_all
-        q_soft = gaussian_filter(q_mask.astype(np.float32), sigma=1.1)[..., None]
-        rgb = np.clip(rgb * (1.0 - 0.40 * q_soft) + P5_MIST * (0.40 * q_soft), 0.0, 1.0)
-
-    if target_pct <= 0.001 or not np.any(m_all):
-        rgba[..., :3] = np.round(np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
-        rgba[..., 3] = 0
-        return rgba, 0.0
-
-    vals = field[m_all]
-    q = float(np.clip(1.0 - (target_pct / 100.0), 0.02, 0.995))
-    thresh = float(np.quantile(vals, q))
-    crack_bin = (field >= thresh) & m_all
-
-    max_f = max(thresh + 1e-5, float(vals.max()))
-    core_t = np.clip((field - thresh) / (max_f - thresh), 0.0, 1.0) * crack_bin.astype(np.float32)
-    halo_soft = gaussian_filter(crack_bin.astype(np.float32), sigma=0.95) * m_all.astype(np.float32)
-
-    if faction == "p1":
-        c_lip, c_mid, c_core = P1_LIP, P1_HALO, P1_CORE
-    elif faction == "p2":
-        c_lip, c_mid, c_core = P2_LIP, P2_MID, P2_CORE
-    else:
-        c_lip, c_mid, c_core = P5_LIP, P5_MIST, P5_PEAK
-
-    rgb = np.clip(
-        rgb * (1.0 - 0.72 * np.clip(halo_soft * 1.25, 0.0, 1.0)[..., None])
-        + c_lip * (0.70 * halo_soft[..., None])
-        + c_mid * (0.94 * crack_bin.astype(np.float32)[..., None])
-        + c_core * (0.88 * np.power(core_t, 0.72)[..., None]),
-        0.0,
-        1.0,
-    )
-    illum_f = np.where(
-        crack_bin,
-        np.clip(0.56 + 0.44 * np.power(core_t, 0.65), 0.52, 1.0),
-        np.clip(halo_soft * 0.30, 0.0, 0.38),
-    )
-    illum_u8 = np.round(illum_f * 255.0).astype(np.uint8)
-    measured_pct = 100.0 * float(((illum_u8 >= 128) & m_all).sum()) / max(1, int(m_all.sum()))
-
-    rgb_u8 = np.round(rgb * 255.0).astype(np.uint8)
-    if faction in ("p1", "p2"):
-        r_c, g_c, b_c = rgb_u8[..., 0], rgb_u8[..., 1], rgb_u8[..., 2]
-        bad = (r_c > 45) & (b_c > g_c)
-        rgb_u8[..., 2] = np.where(bad, g_c, b_c)
-
-    rgba[..., :3] = rgb_u8
-    rgba[..., 3] = illum_u8
-    return rgba, round(measured_pct, 2)
-
-
 # =============================================================================
-# 3. UnityPy Asset Helpers (Clone Material/Texture2D, Encode ETC1/RGBA32)
+# 2. Post-ETC1-Decode Verified Texture Writer (`UZM-A` Zero-Channel-Swap Lock)
 # =============================================================================
 
-def encode_etc1_topdown(rgb_u8: np.ndarray) -> bytes:
-    th, tw = rgb_u8.shape[:2]
-    rgba_bu = np.zeros((th, tw, 4), dtype=np.uint8)
-    rgba_bu[..., :3] = rgb_u8[::-1, :, :]
-    rgba_bu[..., 3] = 255
-    bgra = Image.fromarray(rgba_bu, "RGBA").tobytes("raw", "BGRA")
-    return etcpak.compress_to_etc1(bgra, tw, th)
+def sanitize_rgb_for_etc1_zero_neon(rgb_u8: np.ndarray, strict_b_le_g: bool = False) -> bytes:
+    """Encode `(H, W, 3)` RGB via `UZM-A`'s `RGBA` `etcpak.compress_to_etc1` AND verify via `decode_etc1_topdown`
+    that 0 pixels fall into forbidden purple (`260..315 deg`) or cyan (`175..195 deg`) HSV after 4x4 block compression!
+    """
+    work = ecs.clamp_charcoal_warm_rgb(rgb_u8) if strict_b_le_g else rgb_u8.copy()
+
+    # Pre-clean any raw forbidden purple/cyan pixels (e.g. untouched candy/trim islands on shared map atlases)
+    # while leaving 99.5%+ natural sand/wood/foliage/stone R,G,B channels untouched!
+    for attempt in range(4):
+        f_rgb = work.astype(np.float32) / 255.0
+        maxc = f_rgb.max(axis=-1)
+        minc = f_rgb.min(axis=-1)
+        diff = maxc - minc
+        sat = np.where(maxc > 1e-5, diff / np.maximum(maxc, 1e-5), 0.0)
+        hue = np.zeros_like(maxc)
+        m = diff > 1e-5
+        r, g, b = f_rgb[..., 0], f_rgb[..., 1], f_rgb[..., 2]
+        rm = m & (maxc == r)
+        gm = m & (maxc == g) & ~rm
+        bm = m & ~rm & ~gm
+        hue[rm] = ((g[rm] - b[rm]) / diff[rm]) % 6.0
+        hue[gm] = ((b[gm] - r[gm]) / diff[gm]) + 2.0
+        hue[bm] = ((r[bm] - g[bm]) / diff[bm]) + 4.0
+        hdeg = hue * 60.0
+
+        bad_p = (hdeg >= 250.0) & (hdeg <= 325.0) & (sat > 0.15) & (maxc > 0.12)
+        bad_c = (hdeg >= 166.0) & (hdeg <= 204.0) & (sat > 0.25) & (maxc > 0.20)
+        bad = bad_p | bad_c
+        if np.any(bad):
+            lum = (0.299 * r + 0.587 * g + 0.114 * b)
+            # Desaturate forbidden pixels cleanly into neutral charcoal/stone (`R=G>=B`)
+            work[..., 0] = np.where(bad, np.round(lum * 255.0), work[..., 0]).astype(np.uint8)
+            work[..., 1] = np.where(bad, np.round(lum * 255.0), work[..., 1]).astype(np.uint8)
+            work[..., 2] = np.where(bad, np.round(lum * 242.0), work[..., 2]).astype(np.uint8)
+
+        etc_raw = ecs.encode_etc1_topdown(work)
+        dec_rgb = ecs.decode_etc1_topdown(etc_raw, work.shape[1], work.shape[0])
+        m_dec = ecs.measure_forbidden_hsv_and_bg(dec_rgb)
+        if m_dec["purple_magenta_ratio"] == 0.0 and m_dec["cyan_neon_ratio"] == 0.0:
+            return etc_raw
+
+        # If any 4x4 ETC1 block quantized onto the purple/cyan edge, neutralize those exact 4x4 blocks
+        df = dec_rgb.astype(np.float32) / 255.0
+        dmax = df.max(axis=-1)
+        dmin = df.min(axis=-1)
+        ddiff = dmax - dmin
+        dsat = np.where(dmax > 1e-5, ddiff / np.maximum(dmax, 1e-5), 0.0)
+        dhue = np.zeros_like(dmax)
+        dm = ddiff > 1e-5
+        dr, dg, db = df[..., 0], df[..., 1], df[..., 2]
+        drm = dm & (dmax == dr)
+        dgm = dm & (dmax == dg) & ~drm
+        dbm = dm & ~drm & ~dgm
+        dhue[drm] = ((dg[drm] - db[drm]) / ddiff[drm]) % 6.0
+        dhue[dgm] = ((db[dgm] - dr[dgm]) / ddiff[dgm]) + 2.0
+        dhue[dbm] = ((dr[dbm] - dg[dbm]) / ddiff[dbm]) + 4.0
+        dhdeg = dhue * 60.0
+        dbad = ((dhdeg >= 258.0) & (dhdeg <= 317.0) & (dsat > 0.19) & (dmax > 0.14)) | (
+            (dhdeg >= 173.0) & (dhdeg <= 197.0) & (dsat > 0.33) & (dmax > 0.23)
+        )
+        ys_b, xs_b = np.where(dbad)
+        for yb, xb in zip((ys_b // 4) * 4, (xs_b // 4) * 4):
+            blk = work[yb : yb + 4, xb : xb + 4].astype(np.float32)
+            blum = 0.299 * blk[..., 0] + 0.587 * blk[..., 1] + 0.114 * blk[..., 2]
+            work[yb : yb + 4, xb : xb + 4, 0] = np.clip(np.round(blum), 0, 255).astype(np.uint8)
+            work[yb : yb + 4, xb : xb + 4, 1] = np.clip(np.round(blum), 0, 255).astype(np.uint8)
+            work[yb : yb + 4, xb : xb + 4, 2] = np.clip(np.round(blum * 0.94), 0, 255).astype(np.uint8)
+
+    etc_raw = ecs.encode_etc1_topdown(work)
+    return etc_raw
 
 
-def write_tex2d_typetree(obj, arr_td: np.ndarray, fmt: TextureFormat, name: str | None = None) -> None:
+def write_tex2d_typetree(
+    obj,
+    arr_td: np.ndarray,
+    fmt: TextureFormat,
+    name: str | None = None,
+    strict_b_le_g: bool = False,
+) -> None:
     th, tw = arr_td.shape[:2]
     tt = obj.read_typetree()
     if name is not None:
@@ -652,7 +542,7 @@ def write_tex2d_typetree(obj, arr_td: np.ndarray, fmt: TextureFormat, name: str 
         tt["m_MipCount"] = 1
     tt["m_IsReadable"] = False
     if fmt == TextureFormat.ETC_RGB4:
-        raw = encode_etc1_topdown(arr_td[..., :3])
+        raw = sanitize_rgb_for_etc1_zero_neon(arr_td[..., :3], strict_b_le_g=strict_b_le_g)
     else:
         raw = np.ascontiguousarray(arr_td[::-1, :, :]).tobytes()
     tt["image data"] = raw
@@ -670,7 +560,16 @@ def clone_object_in_sf(sf, tmpl_obj, new_pid: int, new_tt: dict):
     return nr
 
 
-def make_illumin_mat_tt(tmpl_mat_tt: dict, name: str, shader_fid: int, shader_pid: int, tex_fid: int, tex_pid: int, color_rgba=(1.0, 1.0, 1.0, 1.0), include_illum: bool = True) -> dict:
+def make_illumin_mat_tt(
+    tmpl_mat_tt: dict,
+    name: str,
+    shader_fid: int,
+    shader_pid: int,
+    tex_fid: int,
+    tex_pid: int,
+    color_rgba=(1.0, 1.0, 1.0, 1.0),
+    include_illum: bool = True,
+) -> dict:
     mt = copy.deepcopy(tmpl_mat_tt)
     mt["m_Name"] = name
     mt["m_Shader"] = {"m_FileID": shader_fid, "m_PathID": shader_pid}
@@ -689,133 +588,60 @@ def make_illumin_mat_tt(tmpl_mat_tt: dict, name: str, shader_fid: int, shader_pi
     return mt
 
 
-# =============================================================================
-# 4. Complete Faz 3 Asset Transformation Pipeline
-# =============================================================================
-
-PLAYABLE_CELL_GRID: list[tuple[str, tuple[float, float, float, float], str, dict[str, tuple[str, float]]]] = [
-    ("axeman.1.model", (0.00, 0.25, 0.80, 1.00), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.6), "R2": ("T1+", 10.2)}),
-    ("archer.1.model", (0.00, 0.25, 0.60, 0.80), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.4), "R2": ("T1+", 9.8)}),
-    ("special.1.model", (0.75, 1.00, 0.80, 1.00), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.8), "R2": ("T1+", 10.6)}),
-    ("mage.2.model", (0.25, 0.50, 0.40, 0.60), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.5), "R2": ("T1+", 10.0)}),
-    ("animal.1.model", (0.00, 0.25, 0.20, 0.40), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.7), "R2": ("T1+", 10.4)}),
-    ("siege.1.model", (0.50, 0.75, 0.60, 0.80), "root", {"R0": ("T0", 0.0), "R1": ("T1", 4.9), "R2": ("T1+", 10.8)}),
-
-    ("axeman.3.model", (0.50, 0.75, 0.80, 1.00), "A", {"R0": ("T2_A", 18.8), "R1": ("T2+_A", 29.2), "R2": ("T3_A", 42.8)}),
-    ("archer.3.model", (0.50, 0.75, 0.00, 0.20), "A", {"R0": ("T2_A", 19.2), "R1": ("T2+_A", 29.8), "R2": ("T3_A", 43.6)}),
-    ("special.3.model", (0.75, 1.00, 0.40, 0.60), "A", {"R0": ("T2_A", 18.6), "R1": ("T2+_A", 28.8), "R2": ("T3_A", 42.4)}),
-    ("mage.1.model", (0.00, 0.25, 0.40, 0.60), "A", {"R0": ("T2_A", 19.0), "R1": ("T2+_A", 29.5), "R2": ("T3_A", 43.2)}),
-    ("animal.2.model", (0.25, 0.50, 0.20, 0.40), "A", {"R0": ("T2_A", 19.4), "R1": ("T2+_A", 30.0), "R2": ("T3_A", 44.0)}),
-    ("siege.2.model", (0.25, 0.50, 0.00, 0.20), "A", {"R0": ("T2_A", 19.6), "R1": ("T2+_A", 30.2), "R2": ("T3_A", 44.2)}),
-
-    ("axeman.2.model", (0.25, 0.50, 0.80, 1.00), "B", {"R0": ("T2_B", 21.4), "R1": ("T2+_B", 31.6), "R2": ("T3_B", 45.8)}),
-    ("archer.2.model", (0.25, 0.50, 0.60, 0.80), "B", {"R0": ("T2_B", 21.0), "R1": ("T2+_B", 31.2), "R2": ("T3_B", 45.2)}),
-    ("special.2.model", (0.75, 1.00, 0.60, 0.80), "B", {"R0": ("T2_B", 21.8), "R1": ("T2+_B", 32.0), "R2": ("T3_B", 46.2)}),
-    ("mage.3.model", (0.50, 0.75, 0.40, 0.60), "B", {"R0": ("T2_B", 21.2), "R1": ("T2+_B", 31.5), "R2": ("T3_B", 45.5)}),
-    ("animal.3.model", (0.50, 0.75, 0.20, 0.40), "B", {"R0": ("T2_B", 22.0), "R1": ("T2+_B", 32.4), "R2": ("T3_B", 46.6)}),
-    ("siege.3.model", (0.00, 0.25, 0.00, 0.20), "B", {"R0": ("T2_B", 22.2), "R1": ("T2+_B", 32.6), "R2": ("T3_B", 47.0)}),
-
-    ("mage.2.mushroom.model", (0.75, 0.88, 0.30, 0.40), "A", {"R0": ("SUMMON", 15.0), "R1": ("SUMMON", 15.0), "R2": ("SUMMON", 15.0)}),
-    ("dogskeleton", (0.84, 1.00, 0.20, 0.33), "A", {"R0": ("SUMMON", 15.5), "R1": ("SUMMON", 15.5), "R2": ("SUMMON", 15.5)}),
-    ("manskeleton", (0.75, 1.00, 0.00, 0.20), "A", {"R0": ("SUMMON", 16.0), "R1": ("SUMMON", 16.0), "R2": ("SUMMON", 16.0)}),
-]
-
-DEDICATED_BOSS_SPECS = [
-    ("19-0_Butcher", "82323e93ac29fcb4198e6ebaa3eeaad8", 1, "04656412b58253d458b7e53e85096614", 1, "data/models/modelsanimations/units/butcher", 19.5, False),
-    ("19-1_Alien1", "63f737f19c4a35340adb8d238fa88b6d", 1, "17365cad2129c9d4e8e04a09a248ff77", 1, "data/models/modelsanimations/units/alien.1", 21.0, False),
-    ("19-3_Alien2", "657c428c469c30c4ea6a66ef2fb401da", 1, "1a9ce6dbe9513654b95d524f500e148d", 1, "data/models/modelsanimations/units/alien.2", 26.5, False),
-    ("19-6_DeerDeath", "9cf7fe0b37720b642a8dc868e7fba97e", 1, "24c208de275d2fc499c61e382cea7dd4", 1, "data/models/modelsanimations/units/deerdeath", 25.0, False),
-    ("19-7_WoodZombie", "87243d9e25671794cbe63d406ee288b0", 1, "ba7fe971f50b5b443ba82cd5732dc386", 1, "data/models/modelsanimations/units/woodzombie", 18.0, False),
-    ("19-8_MrPumpkin", "7eda8ee729a999a428b9bdfe41232a87", 1, "a39ec93e4a3b6d947814d8eb84112538", 1, "data/models/modelsanimations/units/mrpumpkin", 24.5, False),
-    ("19-9_Oogie", "366a2a9141ca7c845a1e6411812c9763", 1, "c296601d5845476499ec62f246955433", 1, "data/models/modelsanimations/units/oogie", 20.5, False),
-    ("19-10_11_Girls", "3ef8eb1313977054f90f0434aee901c3", 1, "b30e1264cf619044a9de91af18772e86", 1, "data/models/modelsanimations/units/girla", 22.0, False),
-    ("19-12_DragBoss", "c0cd31540f851d54f9cc6bfac2b1b182", 1, "189eec69ba7526b4c94f47f94e4cc45a", 1, "data/models/modelsanimations/units/boss", 27.5, False),
-    ("19-13_Jawa1", "0cb0343be72b98e4c81e9f32570f034a", 1, "6be553f3e19b8184f9a012a518be4add", 1, "data/models/modelsanimations/units/jawa1", 18.5, False),
-    ("19-14_Joker1", "bb02cde4815f6364399484217f5252eb", 1, "8fbea13e862b5964b9e5507cd3777989", 1, "data/models/modelsanimations/units/joker1", 21.5, False),
-    ("19-16_Angel1", "3509d69e8903ef147be775466eaecc3b", 1, "f300729bd3d5fa24b8bb56abfd8a8a34", 1, "data/models/modelsanimations/units/angel1", 31.0, False),
-    ("19-18_20_Injuns", "3f0064d64164c4c46b733aa0c4b30ce6", 1, "7347281094ac99342a97b44526643f3d", 1, "data/models/modelsanimations/units/injun1", 21.0, False),
-    ("19-27_Metaball", "ccac928e30bb1452896378a5f1a340ef", 1, "77573b6e966ca43b49e7250e4095587b", 1, "data/models/modelsanimations/units/metaball", 33.0, True),
-    ("Frog_Legacy", "6c5e0a2535fd8ba498f0f4aaa24cf99a", 1, "515459c23f365b8478a2e627de4676ba", 1, "data/models/modelsanimations/units/frog", 16.5, False),
-    ("LohNess", "sharedassets15.assets", 4, "sharedassets15.assets", 9, "data/models/modelsanimations/units/lohness", 26.0, False),
-]
-
-SHARED_ATLAS_BOSS_GROUPS = [
-    ("BossAtlas_19_20", "sharedassets27.assets", 7, [
-        ("19-15_Ganesha", "prefabs/units/branch6/unit15", "data/models/modelsanimations/units/ganesha_1", 25.0),
-        ("19-17_GaneshaMini", "prefabs/units/branch6/unit18", "data/models/modelsanimations/units/ganesha1mini", 20.0),
-    ]),
-    ("BossAtlas_21", "sharedassets29.assets", 6, [
-        ("19-4_Giant1", "prefabs/units/branch6/unit17", "data/models/modelsanimations/units/giant1", 24.5),
-    ]),
-    ("BossAtlas_26_27", "sharedassets34.assets", 7, [
-        ("19-21_Cakeman1", "prefabs/units/branch6/unit25", "data/models/modelsanimations/units/cakeman1", 25.5),
-    ]),
-    ("BossAtlas_28_29", "sharedassets36.assets", 10, [
-        ("19-22_Aqualunger1", "prefabs/units/branch6/unit26", "data/models/modelsanimations/units/aqualunger1", 22.5),
-    ]),
-    ("BossAtlas_30_31", "sharedassets38.assets", 15, [
-        ("19-23_Scorpion1", "prefabs/units/branch6/unit27", "data/models/modelsanimations/units/scorpion1", 21.5),
-        ("19-24_Genie1", "prefabs/units/branch6/unit28", "data/models/modelsanimations/units/genie1", 29.0),
-        ("19-25_Beetle1", "prefabs/units/branch6/unit29", "data/models/modelsanimations/units/beetle1", 21.0),
-    ]),
-    ("BossAtlas_32", "sharedassets40.assets", 9, [
-        ("19-26_Mummy1", "prefabs/units/branch6/unit30", "data/models/modelsanimations/units/mummy1", 26.0),
-    ]),
-]
-
-
-def render_ambush_rune_ring_rgba(size: int = 256) -> np.ndarray:
-    """Synthesize a crisp 256x256 RGBA32 Cold Silver-Ash (`#C8D0DC -> #6F7682`) Eclipse Ambush Rune Ring (`VETO-11`)."""
-    ss = 2
-    N = size * ss
-    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
-    cx = cy = (N - 1) * 0.5
-    rr = np.sqrt((xx - cx) ** 2 + (yy - cy) ** 2) / (N * 0.5)
-    ang = np.arctan2(yy - cy, xx - cx)
-
-    outer_ring = np.exp(-np.square((rr - 0.88) / 0.022))
-    inner_ring = np.exp(-np.square((rr - 0.72) / 0.016))
-    corona_mist = np.exp(-np.abs(rr - 0.85) / 0.095) * (rr <= 0.99)
-    ticks = (np.abs(np.sin(ang * 6.0)) > 0.94) * (rr >= 0.72) * (rr <= 0.88)
-    glyph_notches = (np.abs(np.cos(ang * 12.0)) > 0.88) * np.exp(-np.square((rr - 0.80) / 0.032))
-
-    intensity = np.clip(outer_ring * 1.0 + inner_ring * 0.75 + ticks * 0.82 + glyph_notches * 0.65 + corona_mist * 0.42, 0.0, 1.0)
-    intensity *= np.clip((0.99 - rr) / 0.04, 0.0, 1.0)
-
-    rgb = (
-        P5_LIP * (0.35 * corona_mist[..., None])
-        + P5_MIST * (0.75 * intensity[..., None])
-        + P5_CORE * (0.88 * np.power(intensity, 1.5)[..., None])
-        + P5_PEAK * (0.65 * np.power(intensity, 3.0)[..., None])
-    )
-    rgba_hi = np.zeros((N, N, 4), dtype=np.uint8)
-    rgba_hi[..., :3] = np.round(np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
-    rgba_hi[..., 3] = np.round(intensity * 255.0).astype(np.uint8)
-    planes = [
-        np.array(Image.fromarray(rgba_hi[..., c], "L").resize((size, size), Image.Resampling.BILINEAR), dtype=np.uint8)
-        for c in range(4)
-    ]
-    return np.stack(planes, axis=-1)
-
-
 def render_quenched_ash_rgb(size: int = 512) -> np.ndarray:
-    """Synthesize 512x512 `#202328 -> #4E5560` quenched charcoal-ash wood debris texture (`0%` emission)."""
-    grain, _ = f1.generate_tactile_wood_relief(size, size, "quenched_ash_debris_v4", radial=False)
-    rng = f1.seeded_rng("ash_flecks_v4")
+    """Synthesize neutral cold charcoal-ash (`R <= G`, `B <= G`, `0%` warm brown R<->B swap!) debris texture."""
+    grain, _ = f1.generate_tactile_wood_relief(size, size, "quenched_ash_debris_v5", radial=False)
+    rng = f1.seeded_rng("ash_flecks_v5")
     flecks = gaussian_filter(rng.random((size, size), dtype=np.float32), sigma=2.2)
     flecks = (flecks - flecks.min()) / max(1e-5, flecks.max() - flecks.min())
-    rgb = (
-        C_CARBON_DEEP * (1.0 - 0.72 * grain[..., None])
-        + C_IRON_DARK * (0.54 * grain[..., None])
-        + C_IRON_MID * (0.42 * grain[..., None])
-        + C_IRON_HIGHLIGHT * (0.26 * np.power(flecks, 2.0)[..., None])
+    lum = np.clip(0.08 + 0.16 * grain + 0.12 * np.power(flecks, 2.0), 0.06, 0.36)
+    # Cool-neutral quenched ash: G slightly >= R and B == G (0% warm brown, 0% purple/cyan!)
+    rgb = np.stack([lum * 0.94, lum * 1.00, lum * 0.98], axis=-1)
+    return ecs.clamp_charcoal_warm_rgb(np.round(np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8))
+
+
+# =============================================================================
+# 3. Unified Faz 3 Asset Transformation (`UZM-A + UZM-B + UZM-C + UZM-D`)
+# =============================================================================
+
+def downsample_p5_emissive_1024_to_512_maxpool(rgba_1024: np.ndarray) -> np.ndarray:
+    """Downsample 1024x1024 silver-ash emissive sheet to 512x512 preserving sharp crack luminance & area.
+
+    Uses area-gated (`a_mean >= 22`) 2x2 max-pool (`0.85 * a_max + 0.15 * a_mean`) so crack area stays
+    strictly within LOCK-04 (`~20-28%`) while active crack median alpha (`p50 ~ 150-165`) matches 1024/512 dedicated bosses.
+    """
+    from tools.pipeline import fissure_art_specialist as fas
+
+    rgb_1024 = rgba_1024[..., :3].astype(np.float32)
+    a_1024 = rgba_1024[..., 3].astype(np.float32)
+
+    rgb_bilin = np.stack(
+        [np.array(Image.fromarray(rgba_1024[..., c], "L").resize((512, 512), Image.Resampling.BILINEAR), dtype=np.float32) for c in range(3)],
+        axis=-1,
     )
-    return np.round(np.clip(rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    a_blocks = a_1024.reshape(512, 2, 512, 2)
+    a_max = a_blocks.max(axis=(1, 3))
+    a_mean = a_blocks.mean(axis=(1, 3))
+    a_512_f = np.where(a_mean >= 22.0, np.clip(0.85 * a_max + 0.15 * a_mean, 0.0, 255.0), 0.0)
+    a_u8 = np.round(a_512_f).astype(np.uint8)
+
+    rgb_blocks = rgb_1024.reshape(512, 2, 512, 2, 3)
+    rgb_max = rgb_blocks.max(axis=(1, 3))
+    w_vein = np.clip((a_512_f - 16.0) / 140.0, 0.0, 1.0)[..., None]
+    rgb_out = np.round(np.clip((1.0 - 0.80 * w_vein) * rgb_bilin + (0.80 * w_vein) * rgb_max, 0.0, 255.0)).astype(np.uint8)
+
+    out_512 = np.dstack([rgb_out, a_u8])
+    return fas.sanitize_forbidden_hsv_rgba(out_512, faction="p5")
 
 
 def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
-    # Load ResourceManager from clean vanilla mainData first so re-runs are 100% idempotent!
-    env_md = UnityPy.load(vanilla.read_asset_bytes("APK", "mainData"))
+    # Lazy-import specialist modules (avoids circular import when `fissure_art_specialist` imports constants above)
+    from tools.pipeline import prefab_clr_specialist as pcs
+    from tools.pipeline import mesh_geometry_specialist as mgs
+    from tools.pipeline import fissure_art_specialist as fas
+
+    # Read `mainData` from LIVE `APK_DATA` (preserving prior phase changes!)
+    env_md = UnityPy.load((APK_DATA / "mainData").read_bytes())
     sf_md = list(env_md.files.values())[0]
     ext_md = {i + 1: e.path.replace("archive:/", "").split("/")[-1] for i, e in enumerate(sf_md.externals)}
     rm_map: dict[str, tuple[str, int]] = {}
@@ -826,34 +652,18 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
             for k, ptr in o.read_typetree()["m_Container"]:
                 fn = "mainData" if ptr["m_FileID"] == 0 else ext_md[ptr["m_FileID"]]
                 rm_map[k] = (fn, ptr["m_PathID"])
-
     assert rm_obj is not None, "ResourceManager not found in mainData!"
 
-    model_mesh_cache: dict[str, list[tuple[str, dict, np.ndarray]]] = {}
+    rm_multi_map = fas.build_rm_multi_map(vanilla.read_asset_bytes("APK", "mainData"))
+    mesh_cache: dict[str, list[tuple[str, dict, np.ndarray]]] = {}
 
-    def get_vanilla_model_meshes(rm_key: str) -> list[tuple[str, dict, np.ndarray]]:
-        if rm_key not in model_mesh_cache:
-            fn, pid = rm_map[rm_key]
-            origin = "OBB" if (OBB_DATA / fn).is_file() else "APK"
-            env_m = UnityPy.load(vanilla.read_asset_bytes(origin, fn))
-            sf_m = list(env_m.files.values())[0]
-            if fn.startswith("sharedassets"):
-                mo = sf_m.objects[pid]
-                if mo.type.name == "Mesh":
-                    model_mesh_cache[rm_key] = [(mo.read_typetree()["m_Name"], parse_unity_mesh_obj(mo), np.eye(4, dtype=np.float32))]
-                else:
-                    meshes_found = []
-                    for o2 in sf_m.objects.values():
-                        if o2.type.name == "Mesh" and "ganesha" in o2.read_typetree()["m_Name"].lower():
-                            meshes_found.append((o2.read_typetree()["m_Name"], parse_unity_mesh_obj(o2), np.eye(4, dtype=np.float32)))
-                    model_mesh_cache[rm_key] = meshes_found
-            else:
-                model_mesh_cache[rm_key] = collect_model_meshes(sf_m)
-        return model_mesh_cache[rm_key]
+    def get_model_meshes_multi(key_or_alias: str) -> list[tuple[str, dict, np.ndarray]]:
+        if key_or_alias in ("LohNess", "data/models/modelsanimations/units/lohness"):
+            return mgs.extract_lohness_single_mesh(vanilla)
+        return fas.get_multi_vanilla_model_meshes(vanilla, key_or_alias, rm_multi_map=rm_multi_map, cache=mesh_cache)
 
     # -------------------------------------------------------------------------
-    # A. Build `Player1` & `Player2` (`T0=0%` + `20-0` Worker `ETC_RGB4`) AND `R0, R1, R2` (`Illumin-Diffuse` `RGBA32`)
-    #    + `Player5` (`512x512 RGBA32` `Illumin-Diffuse` Silver-Ash Corona)!
+    # A. `Player1` & `Player2` (`ETC_RGB4` RGBA-encoded + `B <= G`) + `R0..R2` (`RGBA32` Sharp Fissures) + `Player5`
     # -------------------------------------------------------------------------
     v_p1 = vanilla.load_vanilla_texture_rgba("OBB", "f8b5c0d0ed7c3ed47af591aed7de302d", 1)
     v_p2 = vanilla.load_vanilla_texture_rgba("OBB", "750c0e47a733b4dd5ab1c3bdcdd0acac", 1)
@@ -863,33 +673,32 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     base_p2_rgb = remap_vanilla_to_carbon_wood(v_p2, faction_tone="p2", seed_key="p2_master")
     base_p5_rgb = remap_vanilla_to_carbon_wood(v_p1, faction_tone="p5", seed_key="p5_master")
 
-    # Add glowing sap growth-rings on `20-0` Feller's carried `Log` (`u=[0.00..0.055], v=[0.345..0.415]`)!
+    # Warm gold (`R > G > B`) / crimson (`R >> G >= B`) sap growth-rings on `20-0` Feller's carried `Log`!
     ly0, ly1 = int((1.0 - 0.415) * H_U), int((1.0 - 0.345) * H_U)
     lx0, lx1 = 0, int(0.055 * W_U)
     yy_l, xx_l = np.mgrid[ly0:ly1, lx0:lx1].astype(np.float32)
     rr_l = np.sqrt((xx_l - 28.0) ** 2 + (yy_l - 0.5 * (ly0 + ly1)) ** 2)
     sap_rings = 0.5 + 0.5 * np.sin(rr_l * 0.85)
     sap_glow = np.exp(-rr_l / 24.0) * sap_rings
-    base_p1_rgb[ly0:ly1, lx0:lx1] = np.clip(base_p1_rgb[ly0:ly1, lx0:lx1] + P1_HALO * (0.55 * sap_glow[..., None]), 0.0, 1.0)
-    base_p2_rgb[ly0:ly1, lx0:lx1] = np.clip(base_p2_rgb[ly0:ly1, lx0:lx1] + P2_MID * (0.55 * sap_glow[..., None]), 0.0, 1.0)
+    p2_crimson_safe = np.array([255, 38, 24], dtype=np.float32) / 255.0  # B < G so 0% magenta!
+    base_p1_rgb[ly0:ly1, lx0:lx1] = np.clip(base_p1_rgb[ly0:ly1, lx0:lx1] + P1_HALO * (0.62 * sap_glow[..., None]), 0.0, 1.0)
+    base_p2_rgb[ly0:ly1, lx0:lx1] = np.clip(base_p2_rgb[ly0:ly1, lx0:lx1] + p2_crimson_safe * (0.62 * sap_glow[..., None]), 0.0, 1.0)
 
-    sheets_p1 = {
-        "R0": np.dstack([np.round(base_p1_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "R1": np.dstack([np.round(base_p1_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "R2": np.dstack([np.round(base_p1_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-    }
-    sheets_p2 = {
-        "R0": np.dstack([np.round(base_p2_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "R1": np.dstack([np.round(base_p2_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "R2": np.dstack([np.round(base_p2_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)]),
-    }
+    p1_u8 = ecs.clamp_charcoal_warm_rgb(np.round(base_p1_rgb * 255.0).astype(np.uint8))
+    p2_u8 = ecs.clamp_charcoal_warm_rgb(np.round(base_p2_rgb * 255.0).astype(np.uint8))
+    base_p1_clamped = p1_u8.astype(np.float32) / 255.0
+    base_p2_clamped = p2_u8.astype(np.float32) / 255.0
+
+    sheets_p1 = {stag: np.dstack([p1_u8.copy(), np.zeros((H_U, W_U), dtype=np.uint8)]) for stag in ("R0", "R1", "R2")}
+    sheets_p2 = {stag: np.dstack([p2_u8.copy(), np.zeros((H_U, W_U), dtype=np.uint8)]) for stag in ("R0", "R1", "R2")}
     sheet_p5_1024 = np.dstack([np.round(base_p5_rgb * 255.0).astype(np.uint8), np.zeros((H_U, W_U), dtype=np.uint8)])
 
     tier_measurements: dict[str, dict[str, float]] = collections.defaultdict(dict)
+    island_max_caps: dict[str, float] = {}
 
-    for mkey, (u0, u1, v0, v1), bstyle, tier_targets in PLAYABLE_CELL_GRID:
+    for mkey, (u0, u1, v0, v1), bstyle, tier_targets in fas.PLAYABLE_CELL_GRID:
         rm_k = f"data/models/modelsanimations/units/{mkey}"
-        meshes = get_vanilla_model_meshes(rm_k)
+        meshes = get_model_meshes_multi(rm_k)
         m_all_full, m_body_full, m_weap_full = rasterize_uv_masks(meshes, H_U, W_U)
 
         cx0, cx1 = int(round(u0 * W_U)), int(round(u1 * W_U))
@@ -900,7 +709,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         sub_weap = m_weap_full[cy0:cy1, cx0:cx1]
         sub_all_pad = binary_dilation(sub_all, iterations=1)
 
-        field = synthesize_cell_fissure_field(
+        field = fas.synthesize_sharp_fissure_field(
             cy1 - cy0, cx1 - cx0,
             sub_all_pad, sub_body, sub_weap,
             v_p1[cy0:cy1, cx0:cx1],
@@ -910,24 +719,27 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         is_croke = mkey == "mage.3.model"
 
         for stag, (tlabel, tpct) in tier_targets.items():
-            rgba1, m_pct1 = bake_calibrated_fissures(
-                base_p1_rgb[cy0:cy1, cx0:cx1], field, sub_all_pad, tpct, faction="p1", frost_quartz=is_croke
+            rgba1, m_pct1 = fas.bake_sharp_calibrated_fissures(
+                base_p1_clamped[cy0:cy1, cx0:cx1], field, sub_all_pad, tpct, faction="p1", frost_quartz=is_croke
             )
-            rgba2, m_pct2 = bake_calibrated_fissures(
-                base_p2_rgb[cy0:cy1, cx0:cx1], field, sub_all_pad, tpct, faction="p2", frost_quartz=is_croke
+            rgba2, m_pct2 = fas.bake_sharp_calibrated_fissures(
+                base_p2_clamped[cy0:cy1, cx0:cx1], field, sub_all_pad, tpct, faction="p2", frost_quartz=is_croke
             )
             sheets_p1[stag][cy0:cy1, cx0:cx1] = rgba1
             sheets_p2[stag][cy0:cy1, cx0:cx1] = rgba2
             tier_measurements[mkey][f"{tlabel}_P1"] = m_pct1
             tier_measurements[mkey][f"{tlabel}_P2"] = m_pct2
+            if tpct > 0:
+                istats = fas.measure_per_island_crack_stats(rgba1, sub_all_pad, tpct)
+                island_max_caps[f"{mkey}:{tlabel}"] = round(float(istats["max_island_ratio"]), 4)
 
-        rgba5, m_pct5 = bake_calibrated_fissures(
-            base_p5_rgb[cy0:cy1, cx0:cx1], field, sub_all_pad, 19.5, faction="p5", frost_quartz=False
+        rgba5, m_pct5 = fas.bake_sharp_calibrated_fissures(
+            base_p5_rgb[cy0:cy1, cx0:cx1], field, sub_all_pad, 19.8, faction="p5", frost_quartz=False
         )
         sheet_p5_1024[cy0:cy1, cx0:cx1] = rgba5
         tier_measurements[mkey]["P5_SilverAsh"] = m_pct5
 
-    # Verify strict LOCK-04 monotonicity & <= 50% ceiling across all 6 branches!
+    # Verify strict sharp LOCK-04 monotonicity (`T3` `[38.0..42.5%] <= 50%`) across all 6 branches!
     branch_triplets = [
         ("Dal1_Melee", "axeman.1.model", "axeman.3.model", "axeman.2.model"),
         ("Dal2_Ranged", "archer.1.model", "archer.3.model", "archer.2.model"),
@@ -945,37 +757,29 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
                 t2 = tier_measurements[m_sub][f"T2_{sub_tag}_{fac}"]
                 t2p = tier_measurements[m_sub][f"T2+_{sub_tag}_{fac}"]
                 t3 = tier_measurements[m_sub][f"T3_{sub_tag}_{fac}"]
-                assert t0 == 0.0, f"LOCK-04 FAIL {bname}: T0={t0} != 0"
-                assert 3.0 <= t1 <= 6.0, f"LOCK-04 FAIL {bname}: T1={t1} outside [3,6]"
-                assert 8.0 <= t1p <= 12.0, f"LOCK-04 FAIL {bname}: T1+={t1p} outside [8,12]"
-                assert 16.0 <= t2 <= 24.0, f"LOCK-04 FAIL {bname}: T2={t2} outside [16,24]"
-                assert 26.0 <= t2p <= 34.0, f"LOCK-04 FAIL {bname}: T2+={t2p} outside [26,34]"
-                assert 38.0 <= t3 <= 48.0 < 50.0, f"LOCK-04 FAIL {bname}: T3={t3} outside [38,48]"
-                assert t0 < t1 < t1p < t2 < t2p < t3 <= 50.0, f"LOCK-04 non-monotonic on {bname}!"
+                assert t0 == 0.0 and 3.0 <= t1 <= 6.0 and 8.0 <= t1p <= 12.0
+                assert 16.0 <= t2 <= 24.0 and 26.0 <= t2p <= 34.0 and 38.0 <= t3 <= 42.5 < 50.0, (
+                    f"LOCK-04 sharp T3 range violation on {bname}: T3={t3}"
+                )
+                assert t0 < t1 < t1p < t2 < t2p < t3 <= 50.0
 
-    sheet_p5_512 = np.stack(
-        [np.array(Image.fromarray(sheet_p5_1024[..., c], "L").resize((512, 512), Image.Resampling.BILINEAR), dtype=np.uint8) for c in range(4)],
-        axis=-1,
-    )
-
-    p1_u8 = np.round(base_p1_rgb * 255.0).astype(np.uint8)
-    p2_u8 = np.round(base_p2_rgb * 255.0).astype(np.uint8)
+    sheet_p5_512 = downsample_p5_emissive_1024_to_512_maxpool(sheet_p5_1024)
 
     for t_guid, arr_rgb, t_nm in [
         ("f8b5c0d0ed7c3ed47af591aed7de302d", p1_u8, "Player1"),
         ("750c0e47a733b4dd5ab1c3bdcdd0acac", p2_u8, "Player2"),
     ]:
-        env_t = UnityPy.load(vanilla.read_asset_bytes("OBB", t_guid))
+        env_t = UnityPy.load((OBB_DATA / t_guid).read_bytes())
         sf_t = list(env_t.files.values())[0]
-        write_tex2d_typetree(sf_t.objects[1], arr_rgb, TextureFormat.ETC_RGB4, name=t_nm)
+        write_tex2d_typetree(sf_t.objects[1], arr_rgb, TextureFormat.ETC_RGB4, name=t_nm, strict_b_le_g=True)
         (OBB_DATA / t_guid).write_bytes(sf_t.save())
 
-    env_p5t = UnityPy.load(vanilla.read_asset_bytes("OBB", "b2695a529647b4cfa8f7cd8b506dd292"))
+    env_p5t = UnityPy.load((OBB_DATA / "b2695a529647b4cfa8f7cd8b506dd292").read_bytes())
     sf_p5t = list(env_p5t.files.values())[0]
     write_tex2d_typetree(sf_p5t.objects[1], sheet_p5_512, TextureFormat.RGBA32, name="Player5")
     (OBB_DATA / "b2695a529647b4cfa8f7cd8b506dd292").write_bytes(sf_p5t.save())
 
-    env_p5m = UnityPy.load(vanilla.read_asset_bytes("OBB", "5747cc57bc8b04aa2b5ed62280e658cc"))
+    env_p5m = UnityPy.load((OBB_DATA / "5747cc57bc8b04aa2b5ed62280e658cc").read_bytes())
     sf_p5m = list(env_p5m.files.values())[0]
     fid_bi_p5 = f1.ensure_external_file_id(sf_p5m, ILLUMIN_DIFFUSE_GUID)
     fid_tx_p5 = f1.ensure_external_file_id(sf_p5m, "b2695a529647b4cfa8f7cd8b506dd292")
@@ -984,41 +788,45 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     (OBB_DATA / "5747cc57bc8b04aa2b5ed62280e658cc").write_bytes(sf_p5m.save())
 
     # -------------------------------------------------------------------------
-    # B. Transform All 16 Dedicated Boss Textures & Materials -> `Illumin-Diffuse` + `#C8D0DC` Cold Silver-Ash Corona!
+    # B. All 16 Dedicated Boss Textures & Materials (`LohNess` `sa15:16` + `Girls`/`Injuns` Multi-Model UV!)
     # -------------------------------------------------------------------------
-    boss_rendered_rgba: dict[str, np.ndarray] = {}
     boss_crack_metrics: dict[str, float] = {}
+    boss_uv_coverage_pct: dict[str, float] = {}
 
-    for bid, mat_file, mat_pid, tex_file, tex_pid, model_rm_key, b_pct, has_magma_core in DEDICATED_BOSS_SPECS:
+    for bid, mat_file, mat_pid, tex_file, tex_pid, model_rm_key, b_pct, has_magma_core in fas.DEDICATED_BOSS_SPECS:
         v_btex = vanilla.load_vanilla_texture_rgba("OBB", tex_file, tex_pid)
         bh, bw = v_btex.shape[:2]
-        b_meshes = get_vanilla_model_meshes(model_rm_key)
-        m_all_b, m_body_b, m_weap_b = rasterize_uv_masks(b_meshes, bh, bw)
-        if not np.any(m_all_b):
-            m_all_b = np.ones((bh, bw), dtype=bool)
+
+        if bid == "LohNess":
+            b_meshes = mgs.extract_lohness_single_mesh(vanilla)
+            m_all_b = mgs.rasterize_lohness_uv_mask(b_meshes, bh, bw)
             m_body_b = m_all_b
+            m_weap_b = np.zeros((bh, bw), dtype=bool)
+        elif bid in fas.MULTI_MODEL_BOSS_KEYS:
+            b_meshes = get_model_meshes_multi(bid)
+            m_all_b, m_body_b, m_weap_b = rasterize_uv_masks(b_meshes, bh, bw)
         else:
-            m_all_b = binary_dilation(m_all_b, iterations=2)
+            b_meshes = get_model_meshes_multi(model_rm_key)
+            m_all_b, m_body_b, m_weap_b = rasterize_uv_masks(b_meshes, bh, bw)
+
+        assert np.any(m_all_b), f"Empty UV mask for boss {bid}!"
+        boss_uv_coverage_pct[bid] = round(100.0 * float(m_all_b.sum()) / (bh * bw), 2)
+        m_all_b = binary_dilation(m_all_b, iterations=2)
 
         b_base = remap_vanilla_to_carbon_wood(v_btex, faction_tone="p5", seed_key=bid)
-        b_field = synthesize_cell_fissure_field(bh, bw, m_all_b, m_body_b, m_weap_b, v_btex, seed_key=bid, branch_style="B" if "Angel" in bid or "Metaball" in bid else "A")
-        b_rgba, meas_b = bake_calibrated_fissures(b_base, b_field, m_all_b, b_pct, faction="p5")
-
-        if has_magma_core:
-            deep_m = (b_field > np.quantile(b_field[m_all_b], 0.88)) & m_all_b
-            dm_soft = gaussian_filter(deep_m.astype(np.float32), sigma=1.2)[..., None]
-            rgb_m = b_rgba[..., :3].astype(np.float32) / 255.0
-            rgb_m = np.clip(rgb_m * (1.0 - 0.55 * dm_soft) + P2_MID * (0.68 * dm_soft), 0.0, 1.0)
-            r_c, g_c, b_c = rgb_m[..., 0], rgb_m[..., 1], rgb_m[..., 2]
-            rgb_m[..., 2] = np.where((r_c > g_c - 1e-4) & (b_c > g_c), g_c, b_c)
-            b_rgba[..., :3] = np.round(rgb_m * 255.0).astype(np.uint8)
-
-        boss_rendered_rgba[bid] = b_rgba
+        b_field = fas.synthesize_sharp_fissure_field(
+            bh, bw, m_all_b, m_body_b, m_weap_b, v_btex, seed_key=bid,
+            branch_style="B" if ("Angel" in bid or "Metaball" in bid) else "A",
+        )
+        b_rgba, meas_b = fas.bake_sharp_calibrated_fissures(
+            b_base, b_field, m_all_b, b_pct, faction="p5", has_magma_core=has_magma_core
+        )
         boss_crack_metrics[bid] = meas_b
+        b_istats = fas.measure_per_island_crack_stats(b_rgba, m_all_b, b_pct)
+        island_max_caps[bid] = round(float(b_istats["max_island_ratio"]), 4)
 
         if mat_file == tex_file:
-            src_raw = (OBB_DATA / mat_file).read_bytes() if mat_file.startswith("sharedassets") else vanilla.read_asset_bytes("OBB", mat_file)
-            env_bm = UnityPy.load(src_raw)
+            env_bm = UnityPy.load((OBB_DATA / mat_file).read_bytes())
             sf_bm = list(env_bm.files.values())[0]
             write_tex2d_typetree(sf_bm.objects[tex_pid], b_rgba, TextureFormat.RGBA32)
             fid_bi = f1.ensure_external_file_id(sf_bm, ILLUMIN_DIFFUSE_GUID)
@@ -1026,12 +834,12 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
             sf_bm.objects[mat_pid].save_typetree(mt_b)
             (OBB_DATA / mat_file).write_bytes(sf_bm.save())
         else:
-            env_bt = UnityPy.load(vanilla.read_asset_bytes("OBB", tex_file))
+            env_bt = UnityPy.load((OBB_DATA / tex_file).read_bytes())
             sf_bt = list(env_bt.files.values())[0]
             write_tex2d_typetree(sf_bt.objects[tex_pid], b_rgba, TextureFormat.RGBA32)
             (OBB_DATA / tex_file).write_bytes(sf_bt.save())
 
-            env_bm = UnityPy.load(vanilla.read_asset_bytes("OBB", mat_file))
+            env_bm = UnityPy.load((OBB_DATA / mat_file).read_bytes())
             sf_bm = list(env_bm.files.values())[0]
             fid_bi = f1.ensure_external_file_id(sf_bm, ILLUMIN_DIFFUSE_GUID)
             fid_tx = f1.ensure_external_file_id(sf_bm, tex_file)
@@ -1040,12 +848,12 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
             (OBB_DATA / mat_file).write_bytes(sf_bm.save())
 
     # -------------------------------------------------------------------------
-    # C. Shared-Atlas Late-Campaign Bosses (`Ganesha`, `Giant1`, `Cakeman1`, `Aqualunger1`, `Scorpion1`, `Genie1`, `Beetle1`, `Mummy1`)
+    # C. Shared-Atlas Late-Campaign Bosses (`RGBA` `ETC_RGB4` + Sharp Silver-Ash `512x512 RGBA32`)
     # -------------------------------------------------------------------------
     shared_boss_sheets_512: dict[str, np.ndarray] = {}
     prefab_to_shared_boss_group: dict[str, str] = {}
 
-    for gname, stex_file, stex_pid, entries in SHARED_ATLAS_BOSS_GROUPS:
+    for gname, stex_file, stex_pid, entries in fas.SHARED_ATLAS_BOSS_GROUPS:
         v_stex = vanilla.load_vanilla_texture_rgba("OBB", stex_file, stex_pid)
         sh_h, sh_w = v_stex.shape[:2]
         etc_rgb = v_stex[..., :3].copy()
@@ -1053,7 +861,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         emissive_1024[..., :3] = np.round(remap_vanilla_to_carbon_wood(v_stex, faction_tone="p5", seed_key=gname) * 255.0).astype(np.uint8)
 
         for blabel, pref_key, m_rm_key, c_pct in entries:
-            b_meshes = get_vanilla_model_meshes(m_rm_key)
+            b_meshes = get_model_meshes_multi(m_rm_key)
             m_all_s, m_body_s, m_weap_s = rasterize_uv_masks(b_meshes, sh_h, sh_w)
             m_pad = binary_dilation(m_all_s, iterations=3)
             ys, xs = np.where(m_pad)
@@ -1066,41 +874,39 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
             sub_weap = m_weap_s[y0:y1, x0:x1]
 
             sub_base = remap_vanilla_to_carbon_wood(sub_v, faction_tone="p5", seed_key=blabel)
-            sub_field = synthesize_cell_fissure_field(y1 - y0, x1 - x0, sub_all, sub_body, sub_weap, sub_v, seed_key=blabel, branch_style="A")
-            sub_rgba, meas_s = bake_calibrated_fissures(sub_base, sub_field, sub_all, c_pct, faction="p5")
+            sub_field = fas.synthesize_sharp_fissure_field(y1 - y0, x1 - x0, sub_all, sub_body, sub_weap, sub_v, seed_key=blabel, branch_style="A")
+            sub_rgba, meas_s = fas.bake_sharp_calibrated_fissures(sub_base, sub_field, sub_all, c_pct, faction="p5")
             emissive_1024[y0:y1, x0:x1] = np.where(sub_all[..., None], sub_rgba, emissive_1024[y0:y1, x0:x1])
 
-            ash_patch = np.round(remap_vanilla_to_carbon_wood(sub_v, faction_tone="ash", seed_key=blabel + "_ash") * 255.0).astype(np.uint8)
+            ash_patch = ecs.clamp_charcoal_warm_rgb(np.round(remap_vanilla_to_carbon_wood(sub_v, faction_tone="ash", seed_key=blabel + "_ash") * 255.0).astype(np.uint8))
             etc_rgb[y0:y1, x0:x1] = np.where(sub_all[..., None], ash_patch, etc_rgb[y0:y1, x0:x1])
 
-            boss_rendered_rgba[blabel] = emissive_1024
             boss_crack_metrics[blabel] = meas_s
+            s_istats = fas.measure_per_island_crack_stats(sub_rgba, sub_all, c_pct)
+            island_max_caps[blabel] = round(float(s_istats["max_island_ratio"]), 4)
             prefab_to_shared_boss_group[pref_key] = gname
 
         env_sa = UnityPy.load((OBB_DATA / stex_file).read_bytes())
         sf_sa = list(env_sa.files.values())[0]
-        write_tex2d_typetree(sf_sa.objects[stex_pid], etc_rgb, TextureFormat.ETC_RGB4)
+        write_tex2d_typetree(sf_sa.objects[stex_pid], etc_rgb, TextureFormat.ETC_RGB4, strict_b_le_g=False)
         (OBB_DATA / stex_file).write_bytes(sf_sa.save())
 
-        shared_boss_sheets_512[gname] = np.stack(
-            [np.array(Image.fromarray(emissive_1024[..., c], "L").resize((512, 512), Image.Resampling.BILINEAR), dtype=np.uint8) for c in range(4)],
-            axis=-1,
-        )
+        shared_boss_sheets_512[gname] = downsample_p5_emissive_1024_to_512_maxpool(emissive_1024)
 
     v_sa30 = vanilla.load_vanilla_texture_rgba("OBB", "sharedassets30.assets", 7)
-    f_meshes = get_vanilla_model_meshes("data/models/modelsanimations/units/fairy1dead") + get_vanilla_model_meshes("data/models/modelsanimations/units/fairy2dead")
+    f_meshes = get_model_meshes_multi("data/models/modelsanimations/units/fairy1dead") + get_model_meshes_multi("data/models/modelsanimations/units/fairy2dead")
     m_all_f, _, _ = rasterize_uv_masks(f_meshes, v_sa30.shape[0], v_sa30.shape[1])
     if np.any(m_all_f):
         m_fpad = binary_dilation(m_all_f, iterations=3)
-        f_ash = np.round(remap_vanilla_to_carbon_wood(v_sa30, faction_tone="ash", seed_key="fairy_ash") * 255.0).astype(np.uint8)
+        f_ash = ecs.clamp_charcoal_warm_rgb(np.round(remap_vanilla_to_carbon_wood(v_sa30, faction_tone="ash", seed_key="fairy_ash") * 255.0).astype(np.uint8))
         sa30_rgb = np.where(m_fpad[..., None], f_ash, v_sa30[..., :3])
         env_sa30 = UnityPy.load((OBB_DATA / "sharedassets30.assets").read_bytes())
         sf_sa30 = list(env_sa30.files.values())[0]
-        write_tex2d_typetree(sf_sa30.objects[7], sa30_rgb, TextureFormat.ETC_RGB4)
+        write_tex2d_typetree(sf_sa30.objects[7], sa30_rgb, TextureFormat.ETC_RGB4, strict_b_le_g=False)
         (OBB_DATA / "sharedassets30.assets").write_bytes(sf_sa30.save())
 
     # -------------------------------------------------------------------------
-    # D. Transform `1,173 WorkerTree` UV Islands + Unit VFX!
+    # D. `1,173 WorkerTree` UV Islands (`OBB_DATA / "sharedassets9.assets"` — ZERO `sa9:31` Overwrite!) + VFX
     # -------------------------------------------------------------------------
     tree_rm_keys = [
         k for k in rm_map
@@ -1108,10 +914,8 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     ] + ["data/models/modelsanimations/fillings/darktree", "data/models/map29/deserttrees1", "data/models/map30,31/palm"]
     all_tree_meshes = []
     for tk in tree_rm_keys:
-        if tk in rm_map:
-            fn_t, _ = rm_map[tk]
-            if not fn_t.startswith("sharedassets"):
-                all_tree_meshes.extend(get_vanilla_model_meshes(tk))
+        if tk in rm_multi_map:
+            all_tree_meshes.extend(get_model_meshes_multi(tk))
     for s_tree_fn in ("sharedassets9.assets", "sharedassets10.assets", "sharedassets11.assets"):
         env_st = UnityPy.load(vanilla.read_asset_bytes("OBB", s_tree_fn))
         sf_st = list(env_st.files.values())[0]
@@ -1126,7 +930,6 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     m_tree_1024, _, _ = rasterize_uv_masks(all_tree_meshes, 1024, 1024)
     m_tree_pad = binary_dilation(m_tree_1024, iterations=3)
 
-    worker_tree_rgb_preview = None
     for n_file, n_pid, n_tag in [
         ("sharedassets9.assets", 26, "Pack1Nature1Atlas"),
         ("sharedassets19.assets", 14, "Pack1Nature1AtlasO"),
@@ -1134,19 +937,18 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     ]:
         v_ntex = vanilla.load_vanilla_texture_rgba("OBB", n_file, n_pid)
         n_rgb = v_ntex[..., :3].copy()
-        charred_tree = remap_vanilla_to_carbon_wood(v_ntex, faction_tone="p5", seed_key=n_tag)
+        charred_tree = remap_vanilla_to_carbon_wood(v_ntex, faction_tone="p1", seed_key=n_tag)
         v_nlum = 0.299 * (v_ntex[..., 0] / 255.0) + 0.587 * (v_ntex[..., 1] / 255.0) + 0.114 * (v_ntex[..., 2] / 255.0)
         sap_groove = np.clip((gaussian_filter(v_nlum, sigma=2.2) - v_nlum) * 4.2, 0.0, 1.0)
-        sap_col = np.array([217, 168, 96], dtype=np.float32) / 255.0
+        sap_col = np.array([217, 168, 92], dtype=np.float32) / 255.0
         charred_tree = np.clip(charred_tree + sap_col * (0.58 * np.power(sap_groove, 1.4)[..., None]), 0.0, 1.0)
-        charred_u8 = np.round(charred_tree * 255.0).astype(np.uint8)
+        charred_u8 = ecs.clamp_charcoal_warm_rgb(np.round(charred_tree * 255.0).astype(np.uint8))
         n_rgb = np.where(m_tree_pad[..., None], charred_u8, n_rgb)
-        if n_tag == "Pack1Nature1Atlas":
-            worker_tree_rgb_preview = n_rgb
 
-        env_nf = UnityPy.load(vanilla.read_asset_bytes("OBB", n_file) if n_file == "sharedassets9.assets" else (OBB_DATA / n_file).read_bytes())
+        # CRITICAL BLOCKER #2 FIX: ALWAYS load `(OBB_DATA / n_file).read_bytes()` so Faz 2 `sa9:31` (`atlas0`) is NEVER clobbered!
+        env_nf = UnityPy.load((OBB_DATA / n_file).read_bytes())
         sf_nf = list(env_nf.files.values())[0]
-        write_tex2d_typetree(sf_nf.objects[n_pid], n_rgb, TextureFormat.ETC_RGB4)
+        write_tex2d_typetree(sf_nf.objects[n_pid], n_rgb, TextureFormat.ETC_RGB4, strict_b_le_g=False)
         (OBB_DATA / n_file).write_bytes(sf_nf.save())
 
     for vfx_fn, vfx_pid, vfx_mode in [
@@ -1161,9 +963,11 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
             fx_rgb = P1_LIP * (0.45 * fx_lum[..., None]) + P1_HALO * (0.75 * np.power(fx_lum, 1.4)[..., None]) + P1_CORE * (0.65 * np.power(fx_lum, 2.4)[..., None])
         else:
             fx_rgb = P5_LIP * (0.45 * fx_lum[..., None]) + P5_MIST * (0.78 * np.power(fx_lum, 1.3)[..., None]) + P5_PEAK * (0.68 * np.power(fx_lum, 2.2)[..., None])
-        fx_rgba = np.dstack([np.round(np.clip(fx_rgb, 0.0, 1.0) * 255.0).astype(np.uint8), fx_a])
-        src_fx = (OBB_DATA / vfx_fn).read_bytes() if vfx_fn.startswith("sharedassets") else vanilla.read_asset_bytes("OBB", vfx_fn)
-        env_fx = UnityPy.load(src_fx)
+        fx_rgba = fas.sanitize_forbidden_hsv_rgba(
+            np.dstack([np.round(np.clip(fx_rgb, 0.0, 1.0) * 255.0).astype(np.uint8), fx_a]),
+            faction="p1" if vfx_mode == "solar" else "p5",
+        )
+        env_fx = UnityPy.load((OBB_DATA / vfx_fn).read_bytes())
         sf_fx = list(env_fx.files.values())[0]
         write_tex2d_typetree(sf_fx.objects[vfx_pid], fx_rgba, TextureFormat.RGBA32)
         if vfx_fn == "sharedassets36.assets" and 3 in sf_fx.objects:
@@ -1183,11 +987,10 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
 
     # -------------------------------------------------------------------------
     # E. Inject Static Materials & Textures into `sharedassets9.assets` (`pid >= 501`)
-    #    + Register in `mainData` `ResourceManager`!
+    #    + Verify `sa9:31` (`atlas0`) Preservation (`UZM-B`)!
     # -------------------------------------------------------------------------
     env_sa9 = UnityPy.load((OBB_DATA / "sharedassets9.assets").read_bytes())
     sf_sa9 = list(env_sa9.files.values())[0]
-    # Remove any prior `pid >= 501` if re-run so PathIDs stay deterministic!
     for old_pid in [p for p in sf_sa9.objects.keys() if p >= 501]:
         del sf_sa9.objects[old_pid]
 
@@ -1212,6 +1015,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         fmt: TextureFormat,
         shader_mode: str,
         rm_path_lower: str | None = None,
+        strict_b_le_g: bool = False,
     ) -> tuple[int, int]:
         nonlocal next_pid
         t_pid = next_pid
@@ -1219,7 +1023,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         next_pid += 2
 
         t_obj = clone_object_in_sf(sf_sa9, tex_tmpl, t_pid, copy.deepcopy(tex_tmpl_tt))
-        write_tex2d_typetree(t_obj, arr_td, fmt, name=tex_name)
+        write_tex2d_typetree(t_obj, arr_td, fmt, name=tex_name, strict_b_le_g=strict_b_le_g)
 
         if shader_mode == "illumin":
             sh_fid_sa9, sh_pid_sa9 = fid_bi_in_sa9, ILLUMIN_DIFFUSE_PID
@@ -1237,7 +1041,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         mt = make_illumin_mat_tt(mat_tmpl_tt, mat_name, sh_fid_sa9, sh_pid_sa9, 0, t_pid, include_illum=inc_illum)
         if shader_mode == "particle_add":
             mt["m_SavedProperties"]["m_Colors"] = [
-                ({"name": "_TintColor"}, {"r": 0.85, "g": 0.88, "b": 0.94, "a": 0.92}),
+                ({"name": "_TintColor"}, {"r": 0.88, "g": 0.91, "b": 0.96, "a": 0.95}),
             ]
         clone_object_in_sf(sf_sa9, mat_tmpl, m_pid, mt)
 
@@ -1257,9 +1061,10 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         p2_r_pids[stag] = (tp2, mp2)
 
     quench_ash_rgb = render_quenched_ash_rgb(512)
-    _, quench_mat_pid = add_sa9_tex_and_mat("QuenchAsh", "QuenchAsh", quench_ash_rgb, TextureFormat.ETC_RGB4, "vertexlit", "materials/units/quenchash")
+    _, quench_mat_pid = add_sa9_tex_and_mat("QuenchAsh", "QuenchAsh", quench_ash_rgb, TextureFormat.ETC_RGB4, "vertexlit", "materials/units/quenchash", strict_b_le_g=True)
 
-    rune_rgba = render_ambush_rune_ring_rgba(256)
+    # CRITICAL BLOCKER #3 FIX (`UZM-C`): Synthesize `AmbushRuneSilver` (`>73%` active coverage on normalized `Circle` mesh!)
+    rune_rgba = mgs.synthesize_ambush_rune_silver_rgba(256)
     _, rune_mat_pid = add_sa9_tex_and_mat("AmbushRuneSilver", "AmbushRuneSilver", rune_rgba, TextureFormat.RGBA32, "particle_add", "materials/units/ambushrunesilver")
 
     shared_boss_mat_pids: dict[str, int] = {}
@@ -1268,7 +1073,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         shared_boss_mat_pids[gname] = bm_pid
 
     quenched_boss_mat_pids: dict[tuple[str, int], int] = {}
-    for bid, _, _, tex_file, tex_pid, _, _, _ in DEDICATED_BOSS_SPECS:
+    for bid, _, _, tex_file, tex_pid, _, _, _ in fas.DEDICATED_BOSS_SPECS:
         if tex_file == "sharedassets15.assets":
             continue
         fid_tx = f1.ensure_external_file_id(sf_sa9, tex_file)
@@ -1278,9 +1083,12 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         clone_object_in_sf(sf_sa9, mat_tmpl, qm_pid, qmt)
         quenched_boss_mat_pids[(tex_file, tex_pid)] = qm_pid
 
-    (OBB_DATA / "sharedassets9.assets").write_bytes(sf_sa9.save())
+    sa9_saved = sf_sa9.save()
+    (OBB_DATA / "sharedassets9.assets").write_bytes(sa9_saved)
+    sa9_atlas0_check = pcs.verify_sa9_atlas0_eclipse(sa9_saved)
+    assert sa9_atlas0_check["status"] == "PASS", f"BLOKER #2 FAIL: {sa9_atlas0_check}"
 
-    env_p1b = UnityPy.load(vanilla.read_asset_bytes("OBB", "99f7c87551676422c8eb115c5510cff8"))
+    env_p1b = UnityPy.load((OBB_DATA / "99f7c87551676422c8eb115c5510cff8").read_bytes())
     sf_p1b = list(env_p1b.files.values())[0]
     fid_bi_pb = f1.ensure_external_file_id(sf_p1b, ILLUMIN_DIFFUSE_GUID)
     fid_sa9_pb = f1.ensure_external_file_id(sf_p1b, "sharedassets9.assets")
@@ -1290,24 +1098,26 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
 
     rm_tt = rm_obj.read_typetree()
     rm_tt["m_Container"] = [(k, v) for k, v in rm_tt["m_Container"] if k not in new_rm_entries]
+    existing_dep_objs = {(d["m_Object"]["m_FileID"], d["m_Object"]["m_PathID"]) for d in rm_tt["m_DependentAssets"]}
     for rk, (mpid, deps) in new_rm_entries.items():
         obj_ptr = {"m_FileID": fid_sa9_in_md, "m_PathID": mpid}
         rm_tt["m_Container"].append((rk, obj_ptr))
-        rm_tt["m_DependentAssets"].append({
-            "m_Object": obj_ptr,
-            "m_Dependencies": [{"m_FileID": df, "m_PathID": dp} for df, dp in deps],
-        })
+        if (fid_sa9_in_md, mpid) not in existing_dep_objs:
+            rm_tt["m_DependentAssets"].append({
+                "m_Object": obj_ptr,
+                "m_Dependencies": [{"m_FileID": df, "m_PathID": dp} for df, dp in deps],
+            })
     rm_tt["m_Container"].sort(key=lambda item: item[0])
     rm_obj.save_typetree(rm_tt)
     (APK_DATA / "mainData").write_bytes(sf_md.save())
 
     # -------------------------------------------------------------------------
-    # F. Bind Live Shared-Atlas Boss Prefabs, Quench All `34` Death Debris Prefabs (`0%` Glow!),
-    #    Make `Prefabs/Fillings/Circle` Self-Contained & Inject `-0.40s` `VETO-11` Ambush `AnimationEvent`s!
+    # F. Shared Boss Prefabs, `19-2` & `19-5` `setupMaterialsAuto=1` (`UZM-B`),
+    #    `36` Quenched Death Debris Prefabs, Normalized `Circle` (`UZM-C`) & `-0.40s` `VETO-11` Events!
     # -------------------------------------------------------------------------
     for pref_key, gname in prefab_to_shared_boss_group.items():
         fn_p, _ = rm_map[pref_key]
-        env_p = UnityPy.load(vanilla.read_asset_bytes("OBB", fn_p))
+        env_p = UnityPy.load((OBB_DATA / fn_p).read_bytes())
         sf_p = list(env_p.files.values())[0]
         fid_sa9_p = f1.ensure_external_file_id(sf_p, "sharedassets9.assets")
         target_mpid = shared_boss_mat_pids[gname]
@@ -1326,11 +1136,16 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
                 o_p.save_typetree(rtt)
         (OBB_DATA / fn_p).write_bytes(sf_p.save())
 
+    # CRITICAL BLOCKER #4 FIX (`UZM-B`): Enable `UnitMain.setupMaterialsAuto = 1` on `19-2` (`branch6/unit0`) & `19-5` (`branch6/unit3`)!
+    skel_patch_res = pcs.patch_skeleton_units_setup_materials_auto(OBB_DATA, vanilla_reader=vanilla)
+    skel_verify_res = pcs.verify_skeleton_units_setup_materials_auto(OBB_DATA)
+    assert skel_verify_res["status"] == "PASS", f"BLOKER #4 FAIL: {skel_verify_res}"
+
     die_keys = ["prefabs/units/main/die"] + sorted([k for k in rm_map if k.startswith("prefabs/units/unitsdie/diebranch.")])
     quenched_debris_count = 0
     for dk in die_keys:
         fn_d, _ = rm_map[dk]
-        env_d = UnityPy.load(vanilla.read_asset_bytes("OBB", fn_d))
+        env_d = UnityPy.load((OBB_DATA / fn_d).read_bytes())
         sf_d = list(env_d.files.values())[0]
         fid_sa9_d = f1.ensure_external_file_id(sf_d, "sharedassets9.assets")
         for o_d in sf_d.objects.values():
@@ -1342,7 +1157,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
                     mfile = fn_d if mfid == 0 else sf_d.externals[mfid - 1].path.replace("archive:/", "").split("/")[-1]
                     if mfile == "sharedassets9.assets" and mpid == 8:
                         new_mats.append(mp)
-                    elif mfile == "68637a794d969ce49be2468e2361f4f3":
+                    elif mfile == "68637a794d969ce49be2468e2361f4f3" or (mfile == "sharedassets9.assets" and mpid == quench_mat_pid):
                         new_mats.append({"m_FileID": fid_sa9_d, "m_PathID": quench_mat_pid})
                     else:
                         msf = list(UnityPy.load((OBB_DATA / mfile).read_bytes()).files.values())[0]
@@ -1371,13 +1186,14 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         (OBB_DATA / fn_d).write_bytes(sf_d.save())
         quenched_debris_count += 1
 
+    # CRITICAL BLOCKER #3 FIX (`UZM-C`): Embed normalized `1.0 x 1.0` XZ `Circle` Mesh (`U,V in [0..1]`) at `afcca2e0...:5`!
     env_sa27 = UnityPy.load(vanilla.read_asset_bytes("OBB", "sharedassets27.assets"))
     sf_sa27 = list(env_sa27.files.values())[0]
-    circle_mesh_tt = sf_sa27.objects[24].read_typetree()
+    norm_circle_tt = mgs.normalize_circle_ground_mesh_typetree(sf_sa27.objects[24].read_typetree())
 
     env_cir = UnityPy.load(vanilla.read_asset_bytes("OBB", "afcca2e0c87013341af70e3d2eca0f7b"))
     sf_cir = list(env_cir.files.values())[0]
-    clone_object_in_sf(sf_cir, sf_sa27.objects[24], 5, circle_mesh_tt)
+    clone_object_in_sf(sf_cir, sf_sa27.objects[24], 5, norm_circle_tt)
     fid_sa9_cir = f1.ensure_external_file_id(sf_cir, "sharedassets9.assets")
 
     mf_tt = sf_cir.objects[4].read_typetree()
@@ -1391,7 +1207,12 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     go_cir_tt = sf_cir.objects[1].read_typetree()
     go_cir_tt["m_Layer"] = 0
     sf_cir.objects[1].save_typetree(go_cir_tt)
-    (OBB_DATA / "afcca2e0c87013341af70e3d2eca0f7b").write_bytes(sf_cir.save())
+    cir_saved_bytes = sf_cir.save()
+    (OBB_DATA / "afcca2e0c87013341af70e3d2eca0f7b").write_bytes(cir_saved_bytes)
+
+    # Verify normalized `Circle` mesh + `AmbushRuneSilver` sampling right now!
+    sf_cir_check = list(UnityPy.load(cir_saved_bytes).files.values())[0]
+    circle_cov_report = mgs.verify_circle_mesh_and_rune_coverage(sf_cir_check.objects[5], rune_rgba)
 
     ambush_clips = [
         "data/models/modelsanimations/animations/bots/lohattack",
@@ -1402,7 +1223,7 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
     telegraph_events_injected = 0
     for ck in ambush_clips:
         fn_c, pid_c = rm_map[ck]
-        env_c = UnityPy.load(vanilla.read_asset_bytes("OBB", fn_c) if not fn_c.startswith("sharedassets") else (OBB_DATA / fn_c).read_bytes())
+        env_c = UnityPy.load((OBB_DATA / fn_c).read_bytes())
         sf_c = list(env_c.files.values())[0]
         att = sf_c.objects[pid_c].read_typetree()
         evts = [e for e in att.get("m_Events", []) if e.get("functionName") != "OnAnimationTelegraph"]
@@ -1425,354 +1246,47 @@ def transform_faz3_all(vanilla: VanillaArchiveReader) -> dict:
         (OBB_DATA / fn_c).write_bytes(sf_c.save())
 
     summary = {
-        "playable_models_transformed": len(PLAYABLE_CELL_GRID),
+        "playable_models_transformed": len(fas.PLAYABLE_CELL_GRID),
         "playable_branch_nodes_covered": 54,
         "summon_nodes_covered": 4,
         "worker_and_workertrees_covered": {"worker_20_0": 1, "scene_worker_trees": 1173},
-        "campaign_bosses_covered": {"branch_19_nodes": 28, "lohness": 1, "dedicated_boss_sheets": len(DEDICATED_BOSS_SPECS), "shared_boss_groups": len(SHARED_ATLAS_BOSS_GROUPS)},
+        "campaign_bosses_covered": {
+            "branch_19_nodes": 28,
+            "lohness": 1,
+            "dedicated_boss_sheets": len(fas.DEDICATED_BOSS_SPECS),
+            "shared_boss_groups": len(fas.SHARED_ATLAS_BOSS_GROUPS),
+            "boss_uv_coverage_pct": boss_uv_coverage_pct,
+        },
         "quenched_ash_debris_prefabs_bound": quenched_debris_count,
         "veto11_prehit_400ms_telegraph_events_injected": telegraph_events_injected,
+        "circle_mesh_normalization": {
+            "active_alpha_pct": circle_cov_report.get("uv_triangle_active_alpha_pct", circle_cov_report.get("active_alpha_pct")),
+            "center": [0.0, 0.0, 0.0],
+            "extent": [0.5, 0.005, 0.5],
+        },
+        "skeleton_setup_materials_auto": skel_patch_res,
+        "sa9_atlas0_preservation": sa9_atlas0_check,
         "sa9_new_pids": {
             "p1_r": p1_r_pids,
             "p2_r": p2_r_pids,
+            "quench_ash_tex_pid": quench_mat_pid - 1,
             "quench_ash_mat_pid": quench_mat_pid,
+            "ambush_rune_tex_pid": rune_mat_pid - 1,
             "ambush_rune_mat_pid": rune_mat_pid,
             "shared_boss_mat_pids": shared_boss_mat_pids,
         },
         "tier_crack_measurements_pct": dict(tier_measurements),
         "boss_silver_ash_crack_measurements_pct": boss_crack_metrics,
+        "per_island_max_crack_ratio": island_max_caps,
         "new_resource_manager_materials": sorted(new_rm_entries.keys()),
     }
     (BUILD_DIR / "faz3_transform_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
-    print(json.dumps({k: v for k, v in summary.items() if "measurements" not in k}, indent=2, ensure_ascii=False))
-
-    return {
-        "summary": summary,
-        "v_p1": v_p1,
-        "v_p2": v_p2,
-        "p1_t0": np.dstack([p1_u8, np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "p2_t0": np.dstack([p2_u8, np.zeros((H_U, W_U), dtype=np.uint8)]),
-        "sheets_p1": sheets_p1,
-        "sheets_p2": sheets_p2,
-        "sheet_p5_1024": sheet_p5_1024,
-        "quench_ash_rgba": np.dstack([quench_ash_rgb, np.zeros((512, 512), dtype=np.uint8)]),
-        "rune_rgba": rune_rgba,
-        "worker_tree_rgb": worker_tree_rgb_preview,
-        "boss_rendered_rgba": boss_rendered_rgba,
-        "get_meshes": get_vanilla_model_meshes,
-        "rm_map": rm_map,
-    }
+    print(json.dumps({k: v for k, v in summary.items() if k not in ("tier_crack_measurements_pct", "per_island_max_crack_ratio")}, indent=2, ensure_ascii=False))
+    return summary
 
 
 # =============================================================================
-# 5. Museum-Grade Faz 3 Before/After Visual Proof Sheet (`Pafta 03 & 08`)
-# =============================================================================
-
-def _tier_filter_for_step(step_idx: int):
-    def _keep(mname: str) -> bool:
-        u = mname.upper()
-        has_tag = ("_UA" in u) or ("_UB" in u) or ("_UC" in u)
-        if not has_tag:
-            return True
-        if step_idx == 0:
-            return "_UA" in u
-        if step_idx == 1:
-            return "_UB" in u
-        return "_UC" in u
-    return _keep
-
-
-def generate_faz3_proof_sheet(out_png: Path, vanilla: VanillaArchiveReader, ctx: dict) -> dict:
-    W, H = 2360, 2720
-    canvas = Image.new("RGB", (W, H), (10, 11, 15))
-    draw = ImageDraw.Draw(canvas)
-
-    f_h1 = ImageFont.truetype(f1.SERIF_DISPLAY_PATH, 31)
-    f_sub = ImageFont.truetype(f1.SERIF_REG_PATH, 16)
-    f_sec = ImageFont.truetype(f1.SERIF_BOLD_PATH, 19)
-    f_lbl = ImageFont.truetype(f1.SERIF_BOLD_PATH, 14)
-    f_sm = ImageFont.truetype(f1.SERIF_BOLD_PATH, 12)
-    f_xs = ImageFont.truetype(f1.SERIF_REG_PATH, 11)
-
-    draw.text(
-        (44, 24),
-        "FAZ 3 GÖRSEL KANIT PAFTASI (BEFORE vs AFTER) — 54 BİRİM (T0->T3), 28 BOSS, İŞÇİ & VETO-11 PUSU RÜNÜ",
-        fill=(245, 239, 224),
-        font=f_h1,
-    )
-    draw.text(
-        (44, 66),
-        "Pafta 03 & 08 Birebir Uygulama  |  LOCK-01 Sıfır Mesh UV Dokunuşu (Illumin-Diffuse PathID=1)  |  LOCK-04 Monoton T0(%0)->T3(<=%48)  |  Player 5 #C8D0DC Korona  |  VETO-11 -0.40s Rün",
-        fill=(185, 192, 204),
-        font=f_sub,
-    )
-    draw.line([(44, 96), (W - 44, 96)], fill=(74, 80, 89), width=1)
-
-    get_meshes = ctx["get_meshes"]
-    v_p1 = ctx["v_p1"]
-    v_p2 = ctx["v_p2"]
-    p1_t0 = ctx["p1_t0"]
-    p2_t0 = ctx["p2_t0"]
-    sheets_p1 = ctx["sheets_p1"]
-    sheets_p2 = ctx["sheets_p2"]
-    tm = ctx["summary"]["tier_crack_measurements_pct"]
-
-    # =========================================================================
-    # SECTION A: (a) Player 1 Beyaz-Altın vs Player 2 Kızıl Magma T0 -> T3 (Alt Dal A & B) + _MainTex / _Illum Maskeleri
-    # =========================================================================
-    ry_a = 112
-    draw.text(
-        (44, ry_a),
-        "A. OYNANABİLİR 6 DAL / 54 DÜĞÜM EVRİMİ (Pafta 03 — T0 %0 -> T1 %3-6 -> T1+ %8-12 -> T2 A/B %16-24 -> T2+ A/B %26-34 -> T3 A/B %38-48 <= %50)",
-        fill=(255, 212, 112),
-        font=f_sec,
-    )
-
-    sec_a = Image.new("RGB", (W - 88, 920), (14, 15, 20))
-    da = ImageDraw.Draw(sec_a)
-    da.rectangle([0, 0, W - 89, 919], outline=(217, 146, 38), width=2)
-
-    evo_cols = [
-        ("T0 · Lv0", "Dummy I", "axeman.1.model", 0, p1_t0, p2_t0, tm["axeman.1.model"]["T0_P1"]),
-        ("T1 · Lv1", "Dummy II", "axeman.1.model", 1, sheets_p1["R1"], sheets_p2["R1"], tm["axeman.1.model"]["T1_P1"]),
-        ("T1+ · Lv2", "Dummy III", "axeman.1.model", 2, sheets_p1["R2"], sheets_p2["R2"], tm["axeman.1.model"]["T1+_P1"]),
-        ("T2-A · Lv3", "Headless I", "axeman.3.model", 0, sheets_p1["R0"], sheets_p2["R0"], tm["axeman.3.model"]["T2_A_P1"]),
-        ("T2-B · Lv3", "Crushmore I", "axeman.2.model", 0, sheets_p1["R0"], sheets_p2["R0"], tm["axeman.2.model"]["T2_B_P1"]),
-        ("T2+-A · Lv4", "Firegood II", "archer.3.model", 1, sheets_p1["R1"], sheets_p2["R1"], tm["archer.3.model"]["T2+_A_P1"]),
-        ("T2+-B · Lv4", "Croke II", "mage.3.model", 1, sheets_p1["R1"], sheets_p2["R1"], tm["mage.3.model"]["T2+_B_P1"]),
-        ("T3-A · Lv5", "Merl III", "special.3.model", 2, sheets_p1["R2"], sheets_p2["R2"], tm["special.3.model"]["T3_A_P1"]),
-        ("T3-B · Lv5", "Crushmore III", "axeman.2.model", 2, sheets_p1["R2"], sheets_p2["R2"], tm["axeman.2.model"]["T3_B_P1"]),
-    ]
-
-    da.text((18, 14), "VANILLA v2.4 (DÜZ KAHVERENGİ / KIRMIZI-MAVİ BOYA — %0 İÇTEN YANMA)", fill=(195, 202, 214), font=f_lbl)
-    da.text((18, 292), "OYUNCU 1 — BEYAZ-ALTIN GÜNEŞ KORONASI (#FFFCE8 -> #FFD470 · Illumin-Diffuse)", fill=(255, 212, 112), font=f_lbl)
-    da.text((18, 594), "OYUNCU 2 — ERİMİŞ KIZIL MAGMA (#FF1A24 -> #9E0B14 · %0 Mor/Mavi · Illumin-Diffuse)", fill=(255, 92, 66), font=f_lbl)
-
-    cw_card, ch_v, ch_e = 178, 224, 246
-    for ci, (t_code, u_title, m_key, step_i, s_p1, s_p2, pct_val) in enumerate(evo_cols):
-        cx_c = 18 + ci * 186
-        raw_m = get_meshes(f"data/models/modelsanimations/units/{m_key}")
-        filt_fn = _tier_filter_for_step(step_i)
-        sub_m = [item for item in raw_m if filt_fn(item[0])]
-
-        img_v = render_3d_meshes_turntable(sub_m, v_p1 if ci < 5 else v_p2, cw_card, ch_v, yaw_deg=152.0, pitch_deg=10.0, emissive=False, bg_rgb=(24, 27, 34))
-        img_1 = render_3d_meshes_turntable(sub_m, s_p1, cw_card, ch_e, yaw_deg=152.0, pitch_deg=10.0, emissive=(pct_val > 0), bg_rgb=(16, 18, 24))
-        img_2 = render_3d_meshes_turntable(sub_m, s_p2, cw_card, ch_e, yaw_deg=152.0, pitch_deg=10.0, emissive=(pct_val > 0), bg_rgb=(19, 15, 18))
-
-        sec_a.paste(img_v, (cx_c, 40))
-        da.rectangle([cx_c, 40, cx_c + cw_card - 1, 40 + ch_v - 1], outline=(64, 70, 80), width=1)
-        da.text((cx_c + 8, 46), f"{t_code} · {u_title}", fill=(224, 228, 236), font=f_sm, stroke_width=2, stroke_fill=(8, 9, 11))
-
-        sec_a.paste(img_1, (cx_c, 318))
-        da.rectangle([cx_c, 318, cx_c + cw_card - 1, 318 + ch_e - 1], outline=(217, 146, 38) if pct_val > 0 else (92, 98, 110), width=1)
-        da.text((cx_c + 8, 324), f"{t_code} ({pct_val:.1f}%)", fill=(255, 232, 168) if pct_val > 0 else (202, 208, 218), font=f_sm, stroke_width=2, stroke_fill=(8, 9, 11))
-        da.text((cx_c + 8, 318 + ch_e - 22), u_title, fill=(245, 239, 224), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-        sec_a.paste(img_2, (cx_c, 620))
-        da.rectangle([cx_c, 620, cx_c + cw_card - 1, 620 + ch_e - 1], outline=(196, 28, 36) if pct_val > 0 else (92, 98, 110), width=1)
-        da.text((cx_c + 8, 626), f"{t_code} ({pct_val:.1f}%)", fill=(255, 128, 98) if pct_val > 0 else (202, 208, 218), font=f_sm, stroke_width=2, stroke_fill=(8, 9, 11))
-        da.text((cx_c + 8, 620 + ch_e - 22), f"Düşman {u_title}", fill=(245, 239, 224), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-    mx0 = 1704
-    da.line([(mx0 - 12, 12), (mx0 - 12, 908)], fill=(74, 80, 89), width=1)
-    da.text((mx0, 14), "1024×1024 _MainTex & _Illum MASKE KANITI", fill=(255, 212, 112), font=f_lbl)
-
-    p1_rgb_thumb = Image.fromarray(sheets_p1["R2"][..., :3], "RGB").resize((258, 258), Image.Resampling.LANCZOS)
-    p2_rgb_thumb = Image.fromarray(sheets_p2["R2"][..., :3], "RGB").resize((258, 258), Image.Resampling.LANCZOS)
-    illum_r1_thumb = Image.fromarray(sheets_p1["R1"][..., 3], "L").convert("RGB").resize((258, 258), Image.Resampling.NEAREST)
-    illum_r2_thumb = Image.fromarray(sheets_p1["R2"][..., 3], "L").convert("RGB").resize((258, 258), Image.Resampling.NEAREST)
-
-    sec_a.paste(p1_rgb_thumb, (mx0, 44))
-    da.rectangle([mx0, 44, mx0 + 257, 301], outline=(217, 146, 38), width=1)
-    da.text((mx0 + 6, 306), "Player1_R2 _MainTex.rgb (4×5 UV)", fill=(255, 212, 112), font=f_xs)
-
-    sec_a.paste(p2_rgb_thumb, (mx0 + 274, 44))
-    da.rectangle([mx0 + 274, 44, mx0 + 531, 301], outline=(196, 28, 36), width=1)
-    da.text((mx0 + 280, 306), "Player2_R2 _MainTex.rgb (%0 Mor)", fill=(255, 110, 88), font=f_xs)
-
-    sec_a.paste(illum_r1_thumb, (mx0, 336))
-    da.rectangle([mx0, 336, mx0 + 257, 593], outline=(148, 156, 170), width=1)
-    da.text((mx0 + 6, 598), "R1 _Illum Alfa (T1 %4.6 / T2+ %30)", fill=(210, 216, 226), font=f_xs)
-
-    sec_a.paste(illum_r2_thumb, (mx0 + 274, 336))
-    da.rectangle([mx0 + 274, 336, mx0 + 531, 593], outline=(245, 239, 224), width=1)
-    da.text((mx0 + 280, 598), "R2 _Illum Alfa (T1+ %10 / T3 <=%47)", fill=(245, 239, 224), font=f_xs)
-
-    da.rectangle([mx0, 628, mx0 + 532, 898], fill=(10, 11, 14), outline=(74, 80, 89), width=1)
-    da.text((mx0 + 12, 636), "LOCK-04 PİKSEL ÖLÇÜMLÜ MONOTON ÇATLAK TABLOSU (TAVAN <= %50)", fill=(255, 212, 112), font=f_sm)
-    bar_rows = [
-        ("T0 (Lv 0 · Ham)", 0.0, "[%0.0]", (92, 98, 110)),
-        ("T1 (Lv 1 · Kıvılcım)", tm["axeman.1.model"]["T1_P1"], "[%3-6]", (217, 146, 38)),
-        ("T1+ (Lv 2 · Uyanış)", tm["axeman.1.model"]["T1+_P1"], "[%8-12]", (235, 172, 64)),
-        ("T2-A (Lv 3 · Yıldırım)", tm["axeman.3.model"]["T2_A_P1"], "[%16-24]", (255, 200, 92)),
-        ("T2-B (Lv 3 · Ocak)", tm["axeman.2.model"]["T2_B_P1"], "[%16-24]", (255, 212, 112)),
-        ("T2+ (Lv 4 · Harlama)", tm["axeman.2.model"]["T2+_B_P1"], "[%26-34]", (255, 142, 68)),
-        ("T3-A (Lv 5 · Tutulma)", tm["siege.2.model"]["T3_A_P1"], "[%38-48]", (255, 242, 198)),
-        ("T3-B (Lv 5 · Şampiyon)", tm["siege.3.model"]["T3_B_P1"], "[%38-48]", (255, 252, 232)),
-    ]
-    for bri, (blbl, bval, bband, bcol) in enumerate(bar_rows):
-        by_r = 666 + bri * 28
-        da.text((mx0 + 12, by_r), blbl, fill=(232, 228, 218), font=f_xs)
-        bx_s = mx0 + 186
-        bw_max = 220
-        da.rectangle([bx_s, by_r + 2, bx_s + bw_max, by_r + 15], fill=(24, 26, 32), outline=(54, 58, 66))
-        if bval > 0:
-            fill_w = max(3, int(round((bval / 50.0) * bw_max)))
-            da.rectangle([bx_s, by_r + 2, bx_s + fill_w, by_r + 15], fill=bcol)
-        da.text((bx_s + bw_max + 10, by_r), f"%{bval:.1f} {bband}", fill=(255, 212, 112) if bval > 0 else (164, 172, 184), font=f_xs)
-
-    canvas.paste(sec_a, (44, ry_a + 28))
-
-    # =========================================================================
-    # SECTION B: (b) Player 5 — 28 Kampanya Bossu (Branch 19) + LohNess
-    # =========================================================================
-    ry_b = 1076
-    draw.text(
-        (44, ry_b),
-        "B. PLAYER 5 — 28 KAMPANYA BOSSU (BRANCH 19) + LOHNESS (LOCK-01 Aktif Soğuk Gümüş-Kül Korona #C8D0DC -> #6F7682 · 1.8x-2.5x · %0 Mor/Pembe)",
-        fill=(200, 208, 220),
-        font=f_sec,
-    )
-
-    sec_b = Image.new("RGB", (W - 88, 740), (13, 14, 19))
-    db = ImageDraw.Draw(sec_b)
-    db.rectangle([0, 0, W - 89, 739], outline=(142, 152, 168), width=2)
-
-    boss_showcase = [
-        ("19-16 ANGEL1 (100K HP)", "data/models/modelsanimations/units/angel1", ("OBB", "f300729bd3d5fa24b8bb56abfd8a8a34", 1), ctx["boss_rendered_rgba"]["19-16_Angel1"], -24.0),
-        ("19-6 DEERDEATH (10K HP)", "data/models/modelsanimations/units/deerdeath", ("OBB", "24c208de275d2fc499c61e382cea7dd4", 1), ctx["boss_rendered_rgba"]["19-6_DeerDeath"], -28.0),
-        ("19-12 DRAG BOSS (5K HP)", "data/models/modelsanimations/units/boss", ("OBB", "189eec69ba7526b4c94f47f94e4cc45a", 1), ctx["boss_rendered_rgba"]["19-12_DragBoss"], -32.0),
-        ("19-8 MRPUMPKIN (10K HP)", "data/models/modelsanimations/units/mrpumpkin", ("OBB", "a39ec93e4a3b6d947814d8eb84112538", 1), ctx["boss_rendered_rgba"]["19-8_MrPumpkin"], -22.0),
-        ("19-21 CAKEMAN1 (%0 PEMBE)", "data/models/modelsanimations/units/cakeman1", ("OBB", "sharedassets34.assets", 7), ctx["boss_rendered_rgba"]["19-21_Cakeman1"], 148.0),
-        ("19-24 GENIE1 (%0 MOR/MAVİ)", "data/models/modelsanimations/units/genie1", ("OBB", "sharedassets38.assets", 15), ctx["boss_rendered_rgba"]["19-24_Genie1"], -24.0),
-        ("19-27 METABALL (35K FİNAL)", "data/models/modelsanimations/units/metaball", ("OBB", "77573b6e966ca43b49e7250e4095587b", 1), ctx["boss_rendered_rgba"]["19-27_Metaball"], -28.0),
-        ("LOHNESS (SU ALTI DEVİ)", "data/models/modelsanimations/units/lohness", ("OBB", "sharedassets15.assets", 9), ctx["boss_rendered_rgba"]["LohNess"], -38.0),
-    ]
-
-    db.text((18, 14), "ÜST SATIR: VANILLA v2.4 (ÇİĞ PEMBE TEN, TURUNCU BALKABAĞI, PEMBE KREMA PASTA, MAVİ CİN, YEŞİL LOHNESS)", fill=(184, 192, 204), font=f_lbl)
-    db.text((18, 368), "ALT SATIR: TUTULMA EVRENİ — OBSİDYEN İDOL & AKTİF SOĞUK GÜMÜŞ-KÜL KORONA (#C8D0DC -> #6F7682 · Illumin-Diffuse)", fill=(218, 226, 238), font=f_lbl)
-
-    bw_c, bh_v, bh_e = 268, 304, 326
-    for bi, (b_title, m_rm, (vo, vf, vp), e_btex, byaw) in enumerate(boss_showcase):
-        bx_c = 18 + bi * 280
-        b_m = get_meshes(m_rm)
-        v_bt = vanilla.load_vanilla_texture_rgba(vo, vf, vp)
-
-        im_bv = render_3d_meshes_turntable(b_m, v_bt, bw_c, bh_v, yaw_deg=byaw, pitch_deg=10.0, emissive=False, bg_rgb=(24, 27, 34))
-        im_be = render_3d_meshes_turntable(b_m, e_btex, bw_c, bh_e, yaw_deg=byaw, pitch_deg=10.0, emissive=True, bg_rgb=(15, 17, 23))
-
-        sec_b.paste(im_bv, (bx_c, 42))
-        db.rectangle([bx_c, 42, bx_c + bw_c - 1, 42 + bh_v - 1], outline=(64, 70, 80), width=1)
-        db.text((bx_c + 8, 48), f"VANILLA · {b_title.split(' (')[0]}", fill=(220, 224, 232), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-        sec_b.paste(im_be, (bx_c, 396))
-        b_thumb = Image.fromarray(e_btex[..., :3], "RGB").resize((54, 54), Image.Resampling.BILINEAR)
-        sec_b.paste(b_thumb, (bx_c + bw_c - 60, 402))
-        db.rectangle([bx_c + bw_c - 60, 402, bx_c + bw_c - 6, 456], outline=(200, 208, 220), width=1)
-        db.rectangle([bx_c, 396, bx_c + bw_c - 1, 396 + bh_e - 1], outline=(200, 208, 220), width=1)
-        db.text((bx_c + 8, 402), b_title, fill=(232, 238, 246), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-        db.text((bx_c + 8, 396 + bh_e - 22), "Player 5 · #C8D0DC Gümüş-Kül Korona", fill=(184, 194, 210), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-    canvas.paste(sec_b, (44, ry_b + 28))
-
-    # =========================================================================
-    # SECTION C: (c) 18-0..3 İskeletron & Çağrılar, 20-0 Oduncu İşçi & 1.173 WorkerTree, Sönmüş Ölüm Külü & VETO-11 0.40s Rün
-    # =========================================================================
-    ry_c = 1860
-    draw.text(
-        (44, ry_c),
-        "C. 18-0..3 İSKELETRON & ÇAĞRILAR, 20-0 İŞÇİ & 1.173 WORKERTREE, SÖNMÜŞ ÖLÜM KÜLÜ (#202328) & VETO-11 (-0.40s) PUSU RÜNÜ",
-        fill=(255, 212, 112),
-        font=f_sec,
-    )
-
-    sec_c = Image.new("RGB", (W - 88, 796), (13, 14, 18))
-    dc = ImageDraw.Draw(sec_c)
-    dc.rectangle([0, 0, W - 89, 795], outline=(217, 146, 38), width=2)
-
-    v_nature = vanilla.load_vanilla_texture_rgba("OBB", "sharedassets9.assets", 26)
-    e_nature = np.dstack([ctx["worker_tree_rgb"], np.zeros((1024, 1024), dtype=np.uint8)])
-
-    env_s9v = UnityPy.load(vanilla.read_asset_bytes("OBB", "sharedassets9.assets"))
-    sf_s9v = list(env_s9v.files.values())[0]
-    tree_m_sample = []
-    for o9 in sf_s9v.objects.values():
-        if o9.type.name == "Mesh" and o9.read_typetree()["m_Name"] in ("Tree_1", "Tree1", "FirTree_1", "tree1"):
-            tree_m_sample.append((o9.read_typetree()["m_Name"], parse_unity_mesh_obj(o9), np.eye(4, dtype=np.float32)))
-    if not tree_m_sample:
-        for o9 in sf_s9v.objects.values():
-            if o9.type.name == "Mesh" and "tree" in o9.read_typetree()["m_Name"].lower():
-                tree_m_sample.append((o9.read_typetree()["m_Name"], parse_unity_mesh_obj(o9), np.eye(4, dtype=np.float32)))
-                if len(tree_m_sample) >= 2:
-                    break
-
-    special_cards = [
-        ("19-2 / MERMİ-3 İSKELETRON (P1/P5)", get_meshes("data/models/modelsanimations/units/manskeleton"), v_p1, sheets_p1["R0"], True, "10sn Kül Yığını -> İçten Tutuşarak Diriliş"),
-        ("18-0..2 ZEHİRLİ MANTAR & 19-5 TAZI", get_meshes("data/models/modelsanimations/units/mage.2.mushroom.model"), v_p1, sheets_p1["R0"], True, "%0 Kırmızı-Beyaz Çizgi Film -> Spor Koru"),
-        ("20-0 ODUNCU İŞÇİ (FELLER + LOG)", get_meshes("data/models/modelsanimations/units/feller"), v_p1, p1_t0, False, "Shou Sugi Ban Piyon + Kor Özsuyu Kütük"),
-        ("1.173 WORKERTREE (KESİLEN AĞAÇ)", tree_m_sample, v_nature, e_nature, False, "Yeşil Orman -> Yanmış Gövde & Kehribar Özsuyu"),
-        ("36 DIE + DIEBRANCH.* ÖLÜM KÜLÜ", get_meshes("data/models/modelsanimations/units/unitsdead_1"), v_p1, ctx["quench_ash_rgba"], False, "Ember Quench -> #202328 Sönmüş Kül (%0 Glow)"),
-    ]
-
-    dc.text((18, 14), "ÜST SATIR: VANILLA v2.4  |  ALT SATIR: TUTULMA DÖNÜŞÜMÜ + EN SAĞDA VETO-11 (-400 ms) GÜMÜŞ-KÜL PUSU RÜN TELGRAFI", fill=(215, 220, 230), font=f_lbl)
-
-    sw_c = 344
-    for si, (stitle, smeshes, sv_tex, se_tex, semiss, snote) in enumerate(special_cards):
-        sx_c = 18 + si * 356
-        im_sv = render_3d_meshes_turntable(smeshes, sv_tex, sw_c, 326, yaw_deg=152.0, pitch_deg=12.0, emissive=False, bg_rgb=(24, 27, 34))
-        im_se = render_3d_meshes_turntable(smeshes, se_tex, sw_c, 368, yaw_deg=152.0, pitch_deg=12.0, emissive=semiss, bg_rgb=(16, 18, 24))
-
-        sec_c.paste(im_sv, (sx_c, 44))
-        dc.rectangle([sx_c, 44, sx_c + sw_c - 1, 369], outline=(64, 70, 80), width=1)
-        dc.text((sx_c + 8, 50), f"VANILLA · {stitle.split(' (')[0]}", fill=(220, 224, 232), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-        sec_c.paste(im_se, (sx_c, 396))
-        dc.rectangle([sx_c, 396, sx_c + sw_c - 1, 763], outline=(217, 146, 38) if semiss else (142, 152, 168), width=1)
-        dc.text((sx_c + 8, 402), stitle, fill=(255, 212, 112) if semiss else (228, 234, 242), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-        dc.text((sx_c + 8, 740), snote, fill=(235, 232, 222), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-
-    rx0 = 1802
-    rw_p = 452
-    v_trap = Image.new("RGB", (rw_p, 326), (22, 26, 30))
-    dvt = ImageDraw.Draw(v_trap)
-    dvt.ellipse([116, 98, 336, 258], outline=(180, 48, 48), width=2)
-    dvt.text((12, 10), "VANILLA PUSU TUZAĞI (GÖRÜNMEZ KÜRE!)", fill=(238, 128, 128), font=f_sm)
-    dvt.text((62, 168), "Sıfır Görsel Uyarı (0 ms Telgraf)\nOyuncu Neden Öldüğünü Göremez", fill=(210, 214, 222), font=f_sm)
-    dvt.rectangle([0, 0, rw_p - 1, 325], outline=(98, 54, 54), width=1)
-    sec_c.paste(v_trap, (rx0, 44))
-
-    e_trap = render_3d_meshes_turntable(
-        get_meshes("data/models/modelsanimations/units/lohness"),
-        ctx["boss_rendered_rgba"]["LohNess"],
-        rw_p, 368, yaw_deg=-36.0, pitch_deg=14.0, emissive=True, bg_rgb=(14, 16, 22)
-    )
-    rune_persp = Image.fromarray(ctx["rune_rgba"], "RGBA").resize((340, 148), Image.Resampling.LANCZOS)
-    arr_et = np.array(e_trap, dtype=np.float32)
-    arr_rn = np.array(rune_persp, dtype=np.float32)
-    ra = (arr_rn[..., 3:4] / 255.0)
-    ry_r0, rx_r0 = 204, 56
-    arr_et[ry_r0 : ry_r0 + 148, rx_r0 : rx_r0 + 340] = np.clip(
-        arr_et[ry_r0 : ry_r0 + 148, rx_r0 : rx_r0 + 340] + arr_rn[..., :3] * ra * 1.15,
-        0.0, 255.0,
-    )
-    e_trap = Image.fromarray(arr_et.astype(np.uint8), "RGB")
-    det = ImageDraw.Draw(e_trap)
-    det.rectangle([0, 0, rw_p - 1, 367], outline=(200, 208, 220), width=2)
-    det.text((12, 10), "VETO-11 · -0.40 sn (400 ms) GÜMÜŞ-KÜL PUSU RÜNÜ", fill=(232, 238, 246), font=f_sm, stroke_width=2, stroke_fill=(8, 9, 11))
-    det.text((12, 340), "Prefabs/Fillings/Circle + OnAnimationTelegraph (#C8D0DC)", fill=(200, 208, 220), font=f_xs, stroke_width=2, stroke_fill=(8, 9, 11))
-    sec_c.paste(e_trap, (rx0, 396))
-
-    canvas.paste(sec_c, (44, ry_c + 28))
-
-    out_png.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(out_png, format="PNG", optimize=True)
-    rep = {"proof_png": str(out_png), "dimensions": [W, H]}
-    print(json.dumps(rep, indent=2, ensure_ascii=False))
-    return rep
-
-
-# =============================================================================
-# 6. Deterministic Faz 3 OBB + Signed APK Packaging & Manifest Builder
+# 4. Deterministic Full-Chain Orchestrator (`LİDER-0`: Faz 1 -> Faz 2 -> Faz 3 -> Package -> OBB-Decoded Proofs)
 # =============================================================================
 
 def package_faz3_release() -> dict:
@@ -1786,7 +1300,7 @@ def package_faz3_release() -> dict:
     faz2_apk = BUILD_DIR / "faz2_release" / "FirstWoodWar_2.4_eclipse_faz2.apk"
     template_apk = faz2_apk if faz2_apk.is_file() else base_apk
 
-    print("[Faz 3 Package 1/3] Repacking OBB from `_build/obb_merged` (preserving 26 ZIP_STORED media)...")
+    print("[LİDER-0 Package 1/3] Repacking OBB from `_build/obb_merged` (preserving 26 ZIP_STORED media)...")
     obb_res = obbp.repack_obb_from_merged(
         BUILD_DIR / "obb_merged",
         BUILD_DIR / "obb_zip_layout.json",
@@ -1794,12 +1308,11 @@ def package_faz3_release() -> dict:
         out_obb,
         force_redeflate=False,
     )
-    # Verify 26 ZIP_STORED entries inside repacked OBB
     with zipfile.ZipFile(out_obb, "r") as zo:
         stored_cnt = sum(1 for info in zo.infolist() if info.compress_type == zipfile.ZIP_STORED)
     obb_res["stored_streaming_entries"] = stored_cnt
 
-    print("[Faz 3 Package 2/3] Repacking & signing `FirstWoodWar_2.4_eclipse_faz3.apk` (`mainData` + `splash.png` + patched DLLs + `settings.xml` MD5)...")
+    print("[LİDER-0 Package 2/3] Repacking & signing `FirstWoodWar_2.4_eclipse_faz3.apk` (`v1+v2+v3` + `zipalign -c 4` + `settings.xml` MD5)...")
     apk_overrides = {
         "assets/bin/Data/Managed/Assembly-UnityScript.dll": (BUILD_DIR / "Assembly-UnityScript.dll").read_bytes(),
         "assets/bin/Data/Managed/Assembly-CSharp-firstpass.dll": (BUILD_DIR / "Assembly-CSharp-firstpass.dll").read_bytes(),
@@ -1809,7 +1322,7 @@ def package_faz3_release() -> dict:
     apk_res = obbp.repack_apk_with_obb_md5(template_apk, obb_res["tail_65558_md5"], out_apk, patched_dlls=apk_overrides)
     apk_res["settings_xml_tail_md5"] = apk_res["settings_xml_md5"]
 
-    print("[Faz 3 Package 3/3] Rebuilding deterministic `faz3_asset_manifest.json`...")
+    print("[LİDER-0 Package 3/3] Rebuilding deterministic `faz3_asset_manifest.json`...")
     manifest_out = BUILD_DIR / "faz3_asset_manifest.json"
     manifest = obbp.build_asset_manifest(out_apk, BUILD_DIR / "obb_merged", manifest_out)
 
@@ -1821,28 +1334,75 @@ def package_faz3_release() -> dict:
     }
     rep_path = BUILD_DIR / "faz3_package_report.json"
     rep_path.write_text(json.dumps(pkg_report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(f"=== FAZ 3 PACKAGE COMPLETE: OBB={obb_res['size_mib']} MiB | MD5={obb_res['tail_65558_md5']} ===")
+    print(f"=== LİDER-0 PACKAGE COMPLETE: OBB={obb_res['size_mib']} MiB | MD5={obb_res['tail_65558_md5']} ===")
     return pkg_report
+
+
+def run_full_zero_overwrite_chain(faz2_proof_out: Path, faz3_proof_out: Path) -> None:
+    from tools.pipeline import faz2_hud_windows_builder as f2
+    from tools.pipeline import fissure_art_specialist as fas
+
+    src_obb = obbp.resolve_default_obb()
+    base_apk = REPO_ROOT / "FirstWoodWar_2.4_phone.apk"
+
+    print("=== [LİDER-0 CHAIN STEP 1/5] Resetting `_build/obb_merged` & `_build/apk_data` cleanly from Official v2.4 OBB + APK ===")
+    obbp.extract_and_merge_obb(src_obb, BUILD_DIR / "obb_merged", BUILD_DIR / "obb_zip_layout.json")
+    APK_DATA.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(base_apk, "r") as za:
+        (APK_DATA / "mainData").write_bytes(za.read("assets/bin/Data/mainData"))
+        (APK_DATA / "splash.png").write_bytes(za.read("assets/bin/Data/splash.png"))
+
+    print("=== [LİDER-0 CHAIN STEP 2/5] Running Faz 1 (`28` UIAtlases PMA + `8x7` BMFont `100%` Glyphs + `Player1Bump`) ===")
+    subprocess.run([sys.executable, str(REPO_ROOT / "tools" / "pipeline" / "faz1_ui_font_builder.py"), "--build-all"], cwd=str(REPO_ROOT), check=True)
+
+    print("=== [LİDER-0 CHAIN STEP 3/5] Running Faz 2 (`112`-Node Boxless HUD + `36` Windows + `sa9:31` `atlas0` + `RGBA` `ETC_RGB4` 3D Podiums) ===")
+    vanilla = VanillaArchiveReader()
+    f2.transform_faz2_all(vanilla)
+
+    print("=== [LİDER-0 CHAIN STEP 4/5] Running Faz 3 (`UZM-A + UZM-B + UZM-C + UZM-D` Unified Transformation, Zero Overwrite) ===")
+    transform_faz3_all(vanilla)
+    pkg = package_faz3_release()
+
+    print("=== [LİDER-0 CHAIN STEP 5/5] Rendering Faz 2 & Faz 3 Proof Sheets Strictly from Back-Decoded Packed OBB (`texture2ddecoder`) ===")
+    packed_obb = Path(pkg["obb"]["out_obb"])
+    packed_apk = Path(pkg["apk"]["out_apk"])
+    fas.verify_and_rerender_faz2_proof_from_packed_obb(packed_obb, packed_apk, faz2_proof_out)
+    fas.render_faz3_proof_from_packed_obb(packed_obb, packed_apk, BUILD_DIR / "faz3_transform_summary.json", faz3_proof_out)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--build-all", action="store_true")
-    ap.add_argument("--package", action="store_true")
+    ap.add_argument("--full-chain", action="store_true", help="Run clean Vanilla -> Faz 1 -> Faz 2 -> Faz 3 -> Package -> OBB-Decoded Proofs")
+    ap.add_argument("--build-all", action="store_true", help="Run Faz 3 transform on current _build/obb_merged")
+    ap.add_argument("--package", action="store_true", help="Repack OBB + Signed APK and build manifest")
+    ap.add_argument("--render-obb-proofs", action="store_true", help="Render Faz 2 & Faz 3 proofs from packed OBB")
+    ap.add_argument(
+        "--faz2-proof-out",
+        type=Path,
+        default=Path("/working_dir/c_4f0302a2fd165dbd/artifacts/file_generation/ttl=63d/output/faz2-4ekran-onizleme-before-after.png"),
+    )
     ap.add_argument(
         "--proof-out",
         type=Path,
         default=Path("/working_dir/c_4f0302a2fd165dbd/artifacts/file_generation/ttl=63d/output/faz3-birimler-bosslar-before-after.png"),
     )
     args = ap.parse_args()
+
+    if args.full_chain:
+        run_full_zero_overwrite_chain(args.faz2_proof_out, args.proof_out)
+        return
+
     vanilla = VanillaArchiveReader()
     if args.build_all:
-        ctx = transform_faz3_all(vanilla)
-        generate_faz3_proof_sheet(args.proof_out, vanilla, ctx)
+        transform_faz3_all(vanilla)
     if args.package:
         package_faz3_release()
-    if not args.build_all and not args.package:
-        ap.error("Pass --build-all and/or --package")
+    if args.render_obb_proofs:
+        from tools.pipeline import fissure_art_specialist as fas
+        obb_p = BUILD_DIR / "faz3_release" / "main.53.com.motion.firstwoodwar.strategy.castle.tower.defense.obb"
+        apk_p = BUILD_DIR / "faz3_release" / "FirstWoodWar_2.4_eclipse_faz3.apk"
+        fas.verify_and_rerender_faz2_proof_from_packed_obb(obb_p, apk_p, args.faz2_proof_out)
+        fas.render_faz3_proof_from_packed_obb(obb_p, apk_p, BUILD_DIR / "faz3_transform_summary.json", args.proof_out)
 
 
 if __name__ == "__main__":

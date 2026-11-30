@@ -1,0 +1,775 @@
+{
+  "phase": 4,
+  "uzm_a_structures": {
+    "specialist": "UZM-A",
+    "module": "tools/pipeline/faz4_castles_towers_villages_specialist.py",
+    "status": "PASS",
+    "sa9_allocated_pids": [
+      [
+        550,
+        579
+      ],
+      [
+        590,
+        597
+      ]
+    ],
+    "sa9_faz3_pids_preserved_count": 43,
+    "sa9_non_uzma_high_pids_preserved": [
+      501,
+      502,
+      503,
+      504,
+      505,
+      506,
+      507,
+      508,
+      509,
+      510,
+      511,
+      512,
+      513,
+      514,
+      515,
+      516,
+      517,
+      518,
+      519,
+      520,
+      521,
+      522,
+      523,
+      524,
+      525,
+      526,
+      527,
+      528,
+      529,
+      530,
+      531,
+      532,
+      533,
+      534,
+      535,
+      536,
+      537,
+      538,
+      539,
+      540,
+      541,
+      542,
+      543
+    ],
+    "new_resource_manager_keys_count": 19,
+    "new_resource_manager_keys": [
+      "materials/buildings/castlehearthp1",
+      "materials/buildings/castlehearthp2",
+      "materials/buildings/gatechainseal",
+      "materials/buildings/rebuildashvortex",
+      "materials/buildings/stumpringsdecal",
+      "materials/buildings/stumpringsp0",
+      "materials/buildings/stumpringsp1",
+      "materials/buildings/stumpringsp2",
+      "materials/buildings/stumpringsp5",
+      "materials/buildings/turretp1_l0",
+      "materials/buildings/turretp1_l1",
+      "materials/buildings/turretp1_l2",
+      "materials/buildings/turretp1_l3",
+      "materials/buildings/turretp1_l4",
+      "materials/buildings/turretp2_l0",
+      "materials/buildings/turretp2_l1",
+      "materials/buildings/turretp2_l2",
+      "materials/buildings/turretp2_l3",
+      "materials/buildings/turretp2_l4"
+    ],
+    "stump_rings_faction_summary": {
+      "StumpRingsP0": {
+        "tex_pid": 590,
+        "mat_pid": 591,
+        "rm_key": "materials/buildings/stumpringsp0",
+        "shader": "Mobile-Particle-Alpha (sa7:54)",
+        "active_mean_rgb": [
+          40.11,
+          42.63,
+          47.62
+        ],
+        "max_rgb": 89,
+        "b_gt_g_pixels": 25304
+      },
+      "StumpRingsP1": {
+        "tex_pid": 592,
+        "mat_pid": 593,
+        "rm_key": "materials/buildings/stumpringsp1",
+        "shader": "Mobile-Particle-Add (sa4:17)",
+        "active_mean_rgb": [
+          228.6,
+          187.25,
+          105.52
+        ],
+        "max_rgb": 255,
+        "b_gt_g_pixels": 0
+      },
+      "StumpRingsP2": {
+        "tex_pid": 594,
+        "mat_pid": 595,
+        "rm_key": "materials/buildings/stumpringsp2",
+        "shader": "Mobile-Particle-Add (sa4:17)",
+        "active_mean_rgb": [
+          202.42,
+          24.52,
+          17.12
+        ],
+        "max_rgb": 255,
+        "b_gt_g_pixels": 0
+      },
+      "StumpRingsP5": {
+        "tex_pid": 596,
+        "mat_pid": 597,
+        "rm_key": "materials/buildings/stumpringsp5",
+        "shader": "Mobile-Particle-Add (sa4:17)",
+        "active_mean_rgb": [
+          134.95,
+          141.9,
+          153.19
+        ],
+        "max_rgb": 239,
+        "b_gt_g_pixels": 25304
+      }
+    },
+    "turret_lock04_crack_pct": {
+      "p1": {
+        "0": 0.0,
+        "1": 4.8,
+        "2": 20.0,
+        "3": 30.0,
+        "4": 41.5
+      },
+      "p2": {
+        "0": 0.0,
+        "1": 4.8,
+        "2": 20.0,
+        "3": 30.0,
+        "4": 41.5
+      }
+    },
+    "turret_per_gate_crack_pct": {
+      "p1": {
+        "gate_1": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_2": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_3": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_4": [
+          0.0,
+          4.8,
+          19.99,
+          30.0,
+          41.5
+        ]
+      },
+      "p2": {
+        "gate_1": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_2": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_3": [
+          0.0,
+          4.8,
+          20.0,
+          30.0,
+          41.5
+        ],
+        "gate_4": [
+          0.0,
+          4.8,
+          19.99,
+          30.0,
+          41.5
+        ]
+      }
+    },
+    "turret_max_island_ratio": {
+      "TurretP1_L1": 0.0482,
+      "TurretP2_L1": 0.0482,
+      "TurretP1_L2": 0.2002,
+      "TurretP2_L2": 0.2002,
+      "TurretP1_L3": 0.3009,
+      "TurretP2_L3": 0.3009,
+      "TurretP1_L4": 0.4156,
+      "TurretP2_L4": 0.4156
+    },
+    "etc1_targets_verified_count": 19,
+    "etc1_targets": {
+      "PlayerTurrets1": {
+        "name": "PlayerTurrets1",
+        "size": "512x512",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          54.47,
+          53.03,
+          51.06
+        ]
+      },
+      "TurretP1_L0": {
+        "name": "TurretP1_L0",
+        "size": "512x512",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          54.47,
+          53.03,
+          51.06
+        ]
+      },
+      "TurretP2_L0": {
+        "name": "TurretP2_L0",
+        "size": "512x512",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          58.05,
+          47.44,
+          45.13
+        ]
+      },
+      "Pack1MainAtlas": {
+        "name": "Pack1MainAtlas",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          55.65,
+          52.93,
+          49.44
+        ]
+      },
+      "Pack1Nature2Atlas": {
+        "name": "Pack1Nature2Atlas",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          41.88,
+          40.11,
+          37.8
+        ]
+      },
+      "Pack1Map12Atlas": {
+        "name": "Pack1Map12Atlas",
+        "size": "512x512",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          49.9,
+          47.73,
+          44.81
+        ]
+      },
+      "Pack1Map13Atlas": {
+        "name": "Pack1Map13Atlas",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          49.63,
+          47.49,
+          44.69
+        ]
+      },
+      "Atlas26": {
+        "name": "Atlas26",
+        "size": "512x512",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          73.81,
+          71.27,
+          66.12
+        ]
+      },
+      "Map1Diffuse": {
+        "name": "Map1Diffuse",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          50.8,
+          48.58,
+          45.76
+        ]
+      },
+      "WallWood2": {
+        "name": "WallWood2",
+        "size": "256x256",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          50.8,
+          47.98,
+          45.09
+        ]
+      },
+      "TaddyBear": {
+        "name": "TaddyBear",
+        "size": "256x256",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          41.35,
+          39.73,
+          38.27
+        ]
+      },
+      "SandMainAtlas": {
+        "name": "SandMainAtlas",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 128,
+        "mean_rgb": [
+          66.6,
+          63.3,
+          59.04
+        ]
+      },
+      "26_27_1024": {
+        "name": "26_27_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          70.92,
+          68.4,
+          63.35
+        ]
+      },
+      "28_29_1024": {
+        "name": "28_29_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 40,
+        "mean_rgb": [
+          62.78,
+          60.34,
+          56.5
+        ]
+      },
+      "30_31_1024": {
+        "name": "30_31_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 344,
+        "mean_rgb": [
+          70.94,
+          67.43,
+          61.67
+        ]
+      },
+      "32_1024": {
+        "name": "32_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          58.38,
+          57.44,
+          54.98
+        ]
+      },
+      "33_1024": {
+        "name": "33_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          52.1,
+          50.99,
+          48.56
+        ]
+      },
+      "34_1024": {
+        "name": "34_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          52.54,
+          51.81,
+          49.68
+        ]
+      },
+      "35_1024": {
+        "name": "35_1024",
+        "size": "1024x1024",
+        "format": "ETC_RGB4",
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "neon_green_pixels": 0,
+        "b_gt_g_pixels": 0,
+        "mean_rgb": [
+          45.71,
+          45.06,
+          42.67
+        ]
+      }
+    },
+    "shared_atlas_protected_blocks_pct": {
+      "SandMainAtlas": 73.14,
+      "26_27_1024": 4.96,
+      "28_29_1024": 12.45,
+      "30_31_1024": 12.99,
+      "32_1024": 9.24,
+      "33_1024": 0.0,
+      "34_1024": 0.0,
+      "35_1024": 0.0
+    },
+    "villages_38_sprites_audited": 38,
+    "villages_shields_mean_rgb": {
+      "shield_border": [
+        41.3,
+        45.5,
+        52.6
+      ],
+      "shield_red": [
+        88.9,
+        34.2,
+        32.9
+      ],
+      "shield_blue": [
+        93.1,
+        81.9,
+        61.9
+      ],
+      "shield_gray": [
+        41.3,
+        45.5,
+        52.6
+      ]
+    },
+    "villages_refined_pixels": 46,
+    "atlas0_patched_sprites": {
+      "towersLightSelect": [
+        158,
+        365,
+        148,
+        145
+      ],
+      "build1": [
+        2,
+        146,
+        152,
+        364
+      ],
+      "build2": [
+        2,
+        45,
+        89,
+        97
+      ]
+    },
+    "atlas0_preservation_gate": "PASS",
+    "rgba_hsv_reports": {
+      "TurretP1_L1": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP2_L1": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP1_L2": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP2_L2": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP1_L3": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP2_L3": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP1_L4": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "TurretP2_L4": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "CastleHearthP1": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "CastleHearthP2": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "StumpRingsDecal": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "GateChainSeal": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "RebuildAshVortex": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 16384
+      },
+      "StumpRingsP0": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 25304
+      },
+      "StumpRingsP1": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "StumpRingsP2": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "StumpRingsP5": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 25304
+      },
+      "Players_sa9_27": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 22272
+      },
+      "skull_sa9_23": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 2724
+      },
+      "runes": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 0
+      },
+      "villages_sa8_6": {
+        "purple_magenta_ratio": 0.0,
+        "cyan_neon_ratio": 0.0,
+        "b_gt_g_pixels": 198827,
+        "pma_zero_alpha_glow_pixels": 205189
+      }
+    }
+  },
+  "uzm_c_vfx_bullets": {
+    "specialist": "UZM-C",
+    "dirty_containers_saved": 100,
+    "textures_updated": 55,
+    "materials_updated": 22,
+    "prefabs_updated": 51,
+    "sa9_new_pids": [
+      580,
+      581,
+      582,
+      583,
+      584,
+      585,
+      586,
+      587,
+      588,
+      598,
+      599,
+      600,
+      601,
+      602,
+      603
+    ],
+    "rm_keys_registered": [
+      "materials/buildings/eclipsecrownmat",
+      "materials/buildings/eclipsecrownmatp2",
+      "materials/units/auradamagemat",
+      "materials/units/auradamagematp2",
+      "materials/units/aurashieldmat",
+      "materials/units/aurashieldmatp2",
+      "materials/units/auraspeedmat",
+      "materials/units/auraspeedmatp2"
+    ],
+    "catapult_stats": {
+      "uv_coverage": 0.5643,
+      "crack_ratio": 0.2165,
+      "boulder_crack_ratio": 0.3603
+    },
+    "aura_atlas_stats": {
+      "speed_center_alpha_max": 0,
+      "damage_nonzero_px": 3004,
+      "shield_nonzero_px": 4736,
+      "crown_center_rgba": [
+        8,
+        9,
+        10,
+        247
+      ]
+    },
+    "eclipse_crown_p2_stats": {
+      "center_rgba": [
+        8,
+        9,
+        10,
+        247
+      ],
+      "corona_active_px": 7756,
+      "corona_mean_rgb": [
+        88.11,
+        11.39,
+        7.76
+      ],
+      "corona_r_over_g": 7.738
+    },
+    "aura_atlas_p2_stats": {
+      "speed_center_alpha_max": 0,
+      "speed_nonzero_px": 2324,
+      "damage_nonzero_px": 2996,
+      "shield_nonzero_px": 4696,
+      "crown_center_rgba": [
+        8,
+        9,
+        10,
+        247
+      ],
+      "crown_corona_mean_rgb": [
+        88.11,
+        11.39,
+        7.76
+      ]
+    },
+    "max_forbidden_hsv": {
+      "purple_magenta": 0.0,
+      "cyan": 0.0,
+      "blue_neon": 0.0,
+      "acid_green": 0.0
+    }
+  },
+  "uzm_b_prefab_wiring": {
+    "specialist": "UZM-B",
+    "module": "tools/pipeline/faz4_clr_prefab_specialist.py",
+    "status": "PASS",
+    "containers_saved": 19,
+    "special_prefabs_patched": 13,
+    "labels_veto01_outlined": 13,
+    "tween_colors_patched_144b": 17,
+    "tween_transforms_kilit5_patched": 23,
+    "ui_sprites_recolored": 4,
+    "verification": {
+      "circle_origin_normalized": true,
+      "verified_special_prefabs": 13,
+      "forbidden_hsv_violations": 0,
+      "bounce_elastic_violations": 0,
+      "sa9_atlas0_eclipse_status": "PASS",
+      "rm_missing_faz4_clr_keys_in_apk_dir": []
+    }
+  },
+  "uzm_b_verification": {
+    "circle_origin_normalized": true,
+    "verified_special_prefabs": 13,
+    "forbidden_hsv_violations": 0,
+    "bounce_elastic_violations": 0,
+    "sa9_atlas0_eclipse_status": "PASS",
+    "rm_missing_faz4_clr_keys_in_apk_dir": []
+  }
+}

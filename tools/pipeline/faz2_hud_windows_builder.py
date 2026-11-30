@@ -52,6 +52,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.pipeline import faz1_ui_font_builder as f1
+from tools.pipeline.etc1_codec_specialist import clamp_charcoal_warm_rgb
 from tools.pipeline.obb_pipeline import resolve_default_obb
 
 BUILD_DIR = REPO_ROOT / "_build"
@@ -631,34 +632,39 @@ def render_podium_stump_texture_rgb(src_rgba: np.ndarray, tex_name: str) -> np.n
 
     hfield, _ = f1.generate_tactile_wood_relief(h, w, f"podium_{tex_name}", radial=("Platform_UV" in tex_name))
 
-    # Charred cedar wood base (`#0E0F13 -> #231F1E -> #3E3530`)
+    # Warm charred cedar wood base (`#0F0C08 -> #261D15 -> #4C3A28`, strictly R >= G > B, 0% B>G!)
+    c_valley_warm = np.array([15.0, 12.0, 8.0], dtype=np.float32) / 255.0
+    c_bark_warm = np.array([38.0, 29.0, 21.0], dtype=np.float32) / 255.0
+    c_ridge_warm = np.array([76.0, 58.0, 40.0], dtype=np.float32) / 255.0
     char_wood = (
-        C_CHAR_VALLEY * (1.0 - sharp_l[..., None])
-        + C_CHARRED_BARK * (0.75 * sharp_l[..., None] * (0.72 + 0.28 * hfield[..., None]))
-        + np.array([68, 56, 48], dtype=np.float32) / 255.0 * (0.55 * np.power(sharp_l, 2.2)[..., None])
+        c_valley_warm * (1.0 - sharp_l[..., None])
+        + c_bark_warm * (0.75 * sharp_l[..., None] * (0.72 + 0.28 * hfield[..., None]))
+        + c_ridge_warm * (0.55 * np.power(sharp_l, 2.2)[..., None])
     )
-    # Wrought-iron cogwheels & levers (`#181B20 -> #4A5059 -> #767E8B`)
+    # Blackened warm-neutral wrought-iron cogwheels & levers (zero blue/purple drift under ETC1!)
+    c_iron_dark = np.array([28.0, 24.0, 19.0], dtype=np.float32) / 255.0
+    c_iron_mid = np.array([78.0, 70.0, 58.0], dtype=np.float32) / 255.0
+    c_iron_hi = np.array([118.0, 106.0, 90.0], dtype=np.float32) / 255.0
     iron_rgb = (
-        C_COLD_ASH_DARK * (1.0 - sharp_l[..., None])
-        + C_WROUGHT_IRON * (0.80 * sharp_l[..., None])
-        + C_SILVER_MIST * (0.42 * np.power(sharp_l, 2.4)[..., None])
+        c_iron_dark * (1.0 - sharp_l[..., None])
+        + c_iron_mid * (0.80 * sharp_l[..., None])
+        + c_iron_hi * (0.42 * np.power(sharp_l, 2.4)[..., None])
     )
 
     out_rgb = char_wood * (1.0 - 0.72 * iron_mask[..., None]) + iron_rgb * (0.72 * iron_mask[..., None])
 
-    # Highlight bright ridge veins & former green rock cracks as molten Solar-Ember veins (`Pafta 05`!)
+    # Highlight bright ridge veins & former green rock cracks as molten Solar-Gold veins (`Pafta 05`, strict R > G > B after decode_etc1!)
     ridge_vein = np.power(np.clip((sharp_l - 0.66) / 0.34, 0.0, 1.0), 2.0) * wood_warmth
     molten = np.maximum(green_fissure, ridge_vein * 0.85)
     molten_glow = gaussian_filter(molten, sigma=max(1.2, w / 256.0))
-    out_rgb = np.clip(
-        out_rgb
-        + C_GOLD_EMBER * (0.75 * molten_glow[..., None])
-        + C_GOLD_HALO * (0.85 * molten[..., None])
-        + C_GOLD_CORE * (0.58 * np.power(molten, 2.0)[..., None]),
-        0.0,
-        1.0,
-    )
-    return np.round(out_rgb * 255.0).astype(np.uint8)
+    out_rgb = np.clip(out_rgb + C_GOLD_EMBER * (0.72 * molten_glow[..., None]), 0.0, 1.0)
+    gold_peak = np.array([255.0, 208.0, 92.0], dtype=np.float32) / 255.0
+    crack_t = np.clip(0.90 * molten + 0.20 * np.power(molten, 2.0), 0.0, 0.98)[..., None]
+    out_rgb = out_rgb * (1.0 - crack_t) + gold_peak * crack_t
+    out_rgb[..., 1] = np.minimum(out_rgb[..., 1], out_rgb[..., 0] - (22.0 / 255.0) * np.clip(molten * 1.6, 0.0, 1.0))
+
+    out_u8 = np.round(np.clip(out_rgb, 0.0, 1.0) * 255.0).astype(np.uint8)
+    return clamp_charcoal_warm_rgb(out_u8)
 
 
 def render_eclipse_splash_screen_rgb(vanilla_splash_rgb: np.ndarray) -> np.ndarray:
@@ -1262,12 +1268,12 @@ def transform_faz2_all(vanilla: VanillaArchiveReader) -> dict:
             elif pid in e_jobs and obj.type.name == "Texture2D":
                 rgb_u8 = e_jobs[pid]
                 th, tw = rgb_u8.shape[:2]
-                # Unity Texture2D bottom-up vertical flip before ETC1 block compression!
+                # Unity Texture2D bottom-up vertical flip before ETC1 block compression (etcpak expects RGBA bytes)!
                 rgba_bu = np.zeros((th, tw, 4), dtype=np.uint8)
-                rgba_bu[..., :3] = rgb_u8[::-1, :, :]
+                rgba_bu[..., :3] = clamp_charcoal_warm_rgb(rgb_u8)[::-1, :, :]
                 rgba_bu[..., 3] = 255
-                bgra_bytes = Image.fromarray(rgba_bu, "RGBA").tobytes("raw", "BGRA")
-                etc_bytes = etcpak.compress_to_etc1(bgra_bytes, tw, th)
+                rgba_bytes = np.ascontiguousarray(rgba_bu).tobytes()
+                etc_bytes = etcpak.compress_to_etc1(rgba_bytes, tw, th)
                 tt = obj.read_typetree()
                 tt["m_Width"] = tw
                 tt["m_Height"] = th

@@ -1,0 +1,805 @@
+{
+  "phase": 4,
+  "overall_status": "ALL 5 GATES PASS (KİLİT-1..5)",
+  "gates": [
+    {
+      "gate": "KİLİT-1 (Görsel Anayasa, Yasak HSV, 16+20 ETC1 R>=G>=B, sa9:590..600 Hotfix, Sıfır Yapay Boyama, Kule LOCK-04 <=%48 & Aura/Mancınık)",
+      "status": "PASS",
+      "baseline_textures_indexed": 532,
+      "binary_ui_atlases_verified": 30,
+      "faz3_unit_and_boss_rgba32_verified_0pct_neon": 30,
+      "true_pma_zero_alpha_glow_pixels": 1026150,
+      "preview_pngs_checked": 4,
+      "preview_png_details": [
+        {
+          "file": "faz1-pilot-onizleme-before-after.png",
+          "width": 1920,
+          "height": 1360,
+          "mean_rgb": 25.64,
+          "std_rgb": 40.63
+        },
+        {
+          "file": "faz2-4ekran-onizleme-before-after.png",
+          "width": 2240,
+          "height": 2620,
+          "mean_rgb": 35.46,
+          "std_rgb": 42.64
+        },
+        {
+          "file": "faz3-birimler-bosslar-before-after.png",
+          "width": 2360,
+          "height": 2720,
+          "mean_rgb": 30.6,
+          "std_rgb": 38.44
+        },
+        {
+          "file": "faz4-kaleler-kuleler-koyler-vfx-before-after.png",
+          "width": 2400,
+          "height": 1920,
+          "mean_rgb": 34.05,
+          "std_rgb": 44.8
+        }
+      ],
+      "t3_ceiling_pct": 50.0,
+      "blocker1_etc1_and_16_obb_targets": {
+        "roundtrip_solar_gold_rgb": [
+          255,
+          216,
+          117
+        ],
+        "roundtrip_molten_crimson_rgb": [
+          255,
+          26,
+          26
+        ],
+        "packed_obb_etc_rgb4_verified_count": 16,
+        "podium_golden_crack_mean_rgb": {
+          "Big_Platform": [
+            218.48,
+            179.0,
+            89.7
+          ],
+          "Unit_Platform_UV": [
+            203.05,
+            164.74,
+            93.63
+          ],
+          "Gate_Platform_UV": [
+            188.44,
+            165.84,
+            117.47
+          ]
+        },
+        "player1_worker_log_sap_rgb": [
+          165.79,
+          148.24,
+          106.79
+        ],
+        "player2_worker_log_sap_rgb": [
+          136.08,
+          65.74,
+          59.74
+        ],
+        "quench_ash_mean_rgb": [
+          45.07,
+          47.62,
+          45.9
+        ]
+      },
+      "blocker2_sa9_atlas0_eclipse": {
+        "gate": "BLOKER #2 (sharedassets9.assets:31 atlas0 RGBA32 & %0.000 Neon Yeşil Korunumu)",
+        "status": "PASS",
+        "path_id": 31,
+        "name": "atlas0",
+        "width": 512,
+        "height": 512,
+        "m_TextureFormat": 4,
+        "texture_format_name": "RGBA32",
+        "m_IsReadable": false,
+        "opaque_pixels_a_gt_128": 22009,
+        "vanilla_neon_green_pixels": 0,
+        "vanilla_neon_green_pct": 0.0
+      },
+      "lohness_uv_and_crack_density_locks": {
+        "lohness_mesh_vertices": 357,
+        "lohness_uv_coverage_pct": 47.62,
+        "lohness_inside_uv_crack_pct": 22.2,
+        "lohness_raw_uv_crack_pct": 23.1,
+        "lohness_outside_uv_crack_pct": 0.0,
+        "lohness_max_island_ratio": 0.2227,
+        "global_max_island_crack_ratio": 0.4144,
+        "solid_9x9_overflow_pixels": 0
+      },
+      "faz4_packed_obb_visual_locks": {
+        "proof_specialist_zero_synthetic_tint": {
+          "script": "faz4_obb_proof_specialist.py",
+          "tint_stump_decal_absent": true,
+          "direct_obb_textures_verified": [
+            "StumpRingsP0",
+            "StumpRingsP1",
+            "StumpRingsP2",
+            "StumpRingsP5",
+            "EclipseCrownTexP2",
+            "EclipseAuraAtlasP2"
+          ],
+          "proof_report_checked": true,
+          "synthetic_faction_tinting_used": false
+        },
+        "faz3_alpha_polish_p50_ge_140": {
+          "Player5": 166.0,
+          "BossAtlas_19_20": 153.0,
+          "BossAtlas_21": 158.0,
+          "BossAtlas_26_27": 155.0,
+          "BossAtlas_28_29": 153.0,
+          "BossAtlas_30_31": 157.0,
+          "BossAtlas_32": 157.0
+        },
+        "faz4_etc_rgb4_verified_count": 20,
+        "faz4_etc_rgb4_targets": {
+          "PlayerTurrets1": {
+            "container": "07514f9d332085642bff7ffca7cdffdc",
+            "path_id": 1,
+            "size": "512x512",
+            "mean_rgb": [
+              54.47,
+              53.03,
+              51.06
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "TurretP1_L0": {
+            "container": "sharedassets9.assets",
+            "path_id": 550,
+            "size": "512x512",
+            "mean_rgb": [
+              54.47,
+              53.03,
+              51.06
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "TurretP2_L0": {
+            "container": "sharedassets9.assets",
+            "path_id": 552,
+            "size": "512x512",
+            "mean_rgb": [
+              58.05,
+              47.44,
+              45.13
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Pack1MainAtlas": {
+            "container": "sharedassets9.assets",
+            "path_id": 18,
+            "size": "1024x1024",
+            "mean_rgb": [
+              55.65,
+              52.93,
+              49.44
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Pack1Nature2Atlas": {
+            "container": "sharedassets9.assets",
+            "path_id": 19,
+            "size": "1024x1024",
+            "mean_rgb": [
+              41.88,
+              40.11,
+              37.8
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Pack1Map12Atlas": {
+            "container": "sharedassets20.assets",
+            "path_id": 6,
+            "size": "512x512",
+            "mean_rgb": [
+              49.9,
+              47.73,
+              44.81
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Pack1Map13Atlas": {
+            "container": "sharedassets21.assets",
+            "path_id": 11,
+            "size": "1024x1024",
+            "mean_rgb": [
+              49.63,
+              47.49,
+              44.69
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Atlas26": {
+            "container": "edd843ca667ba554d848c9f09586fe1c",
+            "path_id": 1,
+            "size": "512x512",
+            "mean_rgb": [
+              73.81,
+              71.27,
+              66.12
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "Map1Diffuse": {
+            "container": "sharedassets17.assets",
+            "path_id": 10,
+            "size": "1024x1024",
+            "mean_rgb": [
+              50.8,
+              48.58,
+              45.76
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "WallWood2": {
+            "container": "1d3fa1b016f904c4caaa50407b1aec6f",
+            "path_id": 1,
+            "size": "256x256",
+            "mean_rgb": [
+              50.8,
+              47.98,
+              45.09
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "TaddyBear": {
+            "container": "sharedassets22.assets",
+            "path_id": 9,
+            "size": "256x256",
+            "mean_rgb": [
+              41.35,
+              39.73,
+              38.27
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "InjunsBulletTex": {
+            "container": "sharedassets9.assets",
+            "path_id": 586,
+            "size": "256x256",
+            "mean_rgb": [
+              57.93,
+              48.61,
+              35.93
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "SandMainAtlas": {
+            "container": "sharedassets21.assets",
+            "path_id": 12,
+            "size": "1024x1024",
+            "mean_rgb": [
+              66.6,
+              63.3,
+              59.04
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "26_27_1024": {
+            "container": "sharedassets34.assets",
+            "path_id": 7,
+            "size": "1024x1024",
+            "mean_rgb": [
+              70.92,
+              68.4,
+              63.35
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "28_29_1024": {
+            "container": "sharedassets36.assets",
+            "path_id": 10,
+            "size": "1024x1024",
+            "mean_rgb": [
+              62.78,
+              60.34,
+              56.5
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "30_31_1024": {
+            "container": "sharedassets38.assets",
+            "path_id": 15,
+            "size": "1024x1024",
+            "mean_rgb": [
+              70.94,
+              67.43,
+              61.67
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "32_1024": {
+            "container": "sharedassets40.assets",
+            "path_id": 9,
+            "size": "1024x1024",
+            "mean_rgb": [
+              58.38,
+              57.44,
+              54.98
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "33_1024": {
+            "container": "sharedassets41.assets",
+            "path_id": 7,
+            "size": "1024x1024",
+            "mean_rgb": [
+              52.1,
+              50.99,
+              48.56
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "34_1024": {
+            "container": "sharedassets42.assets",
+            "path_id": 9,
+            "size": "1024x1024",
+            "mean_rgb": [
+              52.54,
+              51.81,
+              49.68
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "35_1024": {
+            "container": "sharedassets43.assets",
+            "path_id": 6,
+            "size": "1024x1024",
+            "mean_rgb": [
+              45.71,
+              45.06,
+              42.67
+            ],
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          }
+        },
+        "turret_lock04_crack_pct": {
+          "p1": {
+            "L0": 0.0,
+            "L1": 4.8,
+            "L2": 20.0,
+            "L3": 30.0,
+            "L4": 41.5
+          },
+          "p2": {
+            "L0": 0.0,
+            "L1": 4.8,
+            "L2": 20.0,
+            "L3": 30.0,
+            "L4": 41.5
+          }
+        },
+        "turret_max_island_ratio": {
+          "TurretP1_L1": 0.0482,
+          "TurretP2_L1": 0.0482,
+          "TurretP1_L2": 0.2002,
+          "TurretP2_L2": 0.2002,
+          "TurretP1_L3": 0.3009,
+          "TurretP2_L3": 0.3009,
+          "TurretP1_L4": 0.4156,
+          "TurretP2_L4": 0.4156
+        },
+        "turret_max_island_seen": 0.4156,
+        "turret_solid_9x9_overflow_pixels": 0,
+        "sa9_570_588_textures_verified": {
+          "CastleHearthP1": {
+            "path_id": 570,
+            "format": "RGBA32",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "CastleHearthP2": {
+            "path_id": 572,
+            "format": "RGBA32",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "StumpRingsDecal": {
+            "path_id": 574,
+            "format": "RGBA32",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "GateChainSeal": {
+            "path_id": 576,
+            "format": "RGBA32",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "RebuildAshVortex": {
+            "path_id": 578,
+            "format": "RGBA32",
+            "size": "128x128",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "EclipseAuraAtlas": {
+            "path_id": 580,
+            "format": "RGBA32",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "FireballCoreSurface": {
+            "path_id": 585,
+            "format": "RGBA32",
+            "size": "64x64",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          },
+          "InjunsBulletTex": {
+            "path_id": 586,
+            "format": "ETC_RGB4",
+            "size": "256x256",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0
+          }
+        },
+        "sa9_590_600_hotfix_textures_verified": {
+          "StumpRingsP0": {
+            "path_id": 590,
+            "size": "256x256",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "max_rgb": 89
+          },
+          "StumpRingsP1": {
+            "path_id": 592,
+            "size": "256x256",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "active_mean_rgb": [
+              241.86,
+              206.59,
+              129.66
+            ],
+            "active_b_gt_g_pixels": 0
+          },
+          "StumpRingsP2": {
+            "path_id": 594,
+            "size": "256x256",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "active_mean_rgb": [
+              222.07,
+              28.77,
+              19.69
+            ],
+            "active_b_gt_g_pixels": 0
+          },
+          "StumpRingsP5": {
+            "path_id": 596,
+            "size": "256x256",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "active_mean_rgb": [
+              119.43,
+              126.06,
+              136.96
+            ]
+          },
+          "EclipseCrownTexP2": {
+            "path_id": 598,
+            "size": "128x128",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "center_64_64_rgba": [
+              8,
+              9,
+              10,
+              247
+            ],
+            "active_corona_mean_rgb": [
+              163.48,
+              22.82,
+              15.28
+            ]
+          },
+          "EclipseAuraAtlasP2": {
+            "path_id": 600,
+            "size": "256x256",
+            "format": "RGBA32",
+            "purple_magenta_ratio": 0.0,
+            "cyan_neon_ratio": 0.0,
+            "quadrants_nonzero_px": {
+              "AuraSpeedP2_TL": 2324,
+              "AuraDamageP2_TR": 2996,
+              "AuraShieldP2_BL": 4696,
+              "EclipseCrownP2_BR": 10252
+            },
+            "active_ember_mean_rgb": [
+              180.34,
+              25.07,
+              17.53
+            ]
+          }
+        },
+        "eclipse_aura_atlas_quadrants_nonzero_px": {
+          "AuraSpeed_TL": 2344,
+          "AuraDamage_TR": 3004,
+          "AuraShield_BL": 4736,
+          "EclipseCrownSeal_BR": 10944
+        },
+        "eclipse_aura_atlas_distinct_quadrants": 4,
+        "catapult_sa9_17_crack_pct": 21.65,
+        "catapult_solid_9x9_overflow_pixels": 0,
+        "villages_sa8_6_pma_glow_pixels": 205189
+      }
+    },
+    {
+      "gate": "KİLİT-2 (VETO-01 <=0.04, >=7.0:1 Kontrast, sa9:31 atlas0, 0px UV/BMGlyph Sapması, _gold>=148px, 8 Dil & 1.730 BoxCollider)",
+      "status": "PASS",
+      "worst_9slice_center_luminance": 0.03625,
+      "min_9slice_wcag_contrast": 10.61,
+      "locked_sprites_verified_0px_drift": 742,
+      "locked_bmfont_glyphs_verified_0px_drift": 7509,
+      "nonspace_bmfont_glyphs_100pct_ink_verified": 6391,
+      "tr25_envelope": "25/20 LOCKED",
+      "box_colliders_locked": 1730,
+      "sa9_atlas0_preservation_verified": "PASS"
+    },
+    {
+      "gate": "KİLİT-3 (LOCK-01 30 Materyal 0 Pembe/Özel, Shader-Property Sözleşmesi & LOCK-02 532 Doku PSS < 340 MiB / OBB <= 188 MiB)",
+      "status": "PASS",
+      "compiled_shaders_verified": 65,
+      "pma_ui_materials_verified": 30,
+      "player1bump_illumin_diffuse_locked": true,
+      "faz3_illumin_diffuse_unit_boss_materials_verified": 29,
+      "obb_size_mib": 185.118,
+      "max_obb_ceiling_mib": 188.0,
+      "max_peak_pss_ceiling_mib": 340.0,
+      "worst_case_scene_name": "Assets/Scenes/maps/map35.unity",
+      "worst_case_peak_pss_mib": 219.4,
+      "menu_level6_pss_mib": 195.65,
+      "worst_battle_scene": "Assets/Scenes/maps/map35.unity",
+      "worst_battle_pss_mib": 219.4,
+      "top5_heaviest_battle_scenes_mib": {
+        "Assets/Scenes/maps/map35.unity": 219.4,
+        "Assets/Scenes/maps/map24.unity": 218.86,
+        "Assets/Scenes/maps/map29.unity": 218.56,
+        "Assets/Scenes/maps/map25.unity": 218.52,
+        "Assets/Scenes/maps/map23.unity": 218.34
+      },
+      "sharedassets9_faz0_mib": 3.12,
+      "sharedassets9_faz3_mib": 45.15,
+      "sharedassets9_delta_mib": 42.03,
+      "sharedassets9_faz3_injected_sheets_mib": 41.3,
+      "modeled_scenes_count": 46,
+      "manifest_textures_modeled": 532,
+      "readable_textures_count": 1,
+      "shader_property_contracts": {
+        "status": "PASS",
+        "self_test_sa4_16_properties": [
+          "_InvFade",
+          "_MainTex"
+        ],
+        "self_test_sa4_17_properties": [
+          "_MainTex"
+        ],
+        "self_test_illumin_diffuse_properties": [
+          "_Color",
+          "_EmissionLM",
+          "_Illum",
+          "_MainTex"
+        ],
+        "self_test_negative_contract_error_triggered": true,
+        "runtime_setcolor_usages_scanned": 0,
+        "verified_setcolor_contracts": [],
+        "resolved_eclipse_patch_materials_count": 30
+      },
+      "faz4_builtin_shader_materials_verified": 30,
+      "faz4_pink_or_custom_shaders": 0,
+      "faz4_material_shader_bindings": {
+        "sa9:15:Catapult": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:551:TurretP1_L0": "sharedassets9.assets:113 (Mobile-VertexLit-OnlyDirectionalLights)",
+        "sa9:553:TurretP2_L0": "sharedassets9.assets:113 (Mobile-VertexLit-OnlyDirectionalLights)",
+        "sa9:555:TurretP1_L1": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:557:TurretP2_L1": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:559:TurretP1_L2": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:561:TurretP2_L2": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:563:TurretP1_L3": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:565:TurretP2_L3": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:567:TurretP1_L4": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:569:TurretP2_L4": "0000000000000000f000000000000000:1 (Illumin-Diffuse)",
+        "sa9:571:CastleHearthP1": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:573:CastleHearthP2": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:575:StumpRingsDecal": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:577:GateChainSeal": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:579:RebuildAshVortex": "sharedassets7.assets:54 (Mobile-Particle-Alpha)",
+        "sa9:581:AuraSpeedMat": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:582:AuraDamageMat": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:583:AuraShieldMat": "sharedassets4.assets:16 (Particle Premultiply Blend)",
+        "sa9:584:EclipseCrownMat": "sharedassets4.assets:16 (Particle Premultiply Blend)",
+        "sa9:587:InjunsBulletMat": "sharedassets9.assets:112 (Mobile-VertexLit)",
+        "sa9:588:TrebuchetTempMat": "sharedassets9.assets:112 (Mobile-VertexLit)",
+        "sa9:591:StumpRingsP0": "sharedassets7.assets:54 (Mobile-Particle-Alpha)",
+        "sa9:593:StumpRingsP1": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:595:StumpRingsP2": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:597:StumpRingsP5": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:599:EclipseCrownMatP2": "sharedassets4.assets:16 (Particle Premultiply Blend)",
+        "sa9:601:AuraSpeedMatP2": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:602:AuraDamageMatP2": "sharedassets4.assets:17 (Mobile-Particle-Add)",
+        "sa9:603:AuraShieldMatP2": "sharedassets4.assets:16 (Particle Premultiply Blend)"
+      },
+      "sharedassets9_active_mib": 45.15,
+      "sharedassets9_injected_sheets_mib": 41.3
+    },
+    {
+      "gate": "KİLİT-4 (build_mod.py Gate 1-4, VANILLA_GUARD, Scene[13/14], mainData 27 Faz 4 Anahtarı, MD5, zipalign & apksigner)",
+      "status": "PASS",
+      "build_mod_gates_1_to_4": "PASS",
+      "eclipse_visual_fixes_enabled": true,
+      "scene_13": "Assets/Scenes/maps/map6.unity",
+      "scene_14": "Assets/Scenes/maps/map5.unity",
+      "settings_xml_tail_md5": "4598c6f70a523fcc3eb7c5263675bb9e",
+      "zipalign_and_apksigner": "PASS",
+      "faz4_resource_manager_keys_verified": 27,
+      "faz4_resource_manager_keys": [
+        "materials/buildings/turretp1_l0",
+        "materials/buildings/turretp1_l1",
+        "materials/buildings/turretp1_l2",
+        "materials/buildings/turretp1_l3",
+        "materials/buildings/turretp1_l4",
+        "materials/buildings/turretp2_l0",
+        "materials/buildings/turretp2_l1",
+        "materials/buildings/turretp2_l2",
+        "materials/buildings/turretp2_l3",
+        "materials/buildings/turretp2_l4",
+        "materials/buildings/castlehearthp1",
+        "materials/buildings/castlehearthp2",
+        "materials/buildings/stumpringsdecal",
+        "materials/buildings/gatechainseal",
+        "materials/buildings/rebuildashvortex",
+        "materials/buildings/eclipsecrownmat",
+        "materials/units/auraspeedmat",
+        "materials/units/auradamagemat",
+        "materials/units/aurashieldmat",
+        "materials/buildings/stumpringsp0",
+        "materials/buildings/stumpringsp1",
+        "materials/buildings/stumpringsp2",
+        "materials/buildings/stumpringsp5",
+        "materials/buildings/eclipsecrownmatp2",
+        "materials/units/auraspeedmatp2",
+        "materials/units/auradamagematp2",
+        "materials/units/aurashieldmatp2"
+      ]
+    },
+    {
+      "gate": "KİLİT-5 (4 Kanonik Eğri, Sıfır Bounce, UnitsPull, 19-2/19-5 setupMaterialsAuto, Hotfix C# Kilitleri & VETO-11 Rün)",
+      "status": "PASS",
+      "verified_curves": {
+        "EASE-CARBON-SETTLE": 1.0,
+        "EASE-EMBER-FLARE": 1.0,
+        "EASE-CORONA-SWEEP": 1.0
+      },
+      "units_pull_zero_leak_hooks": [
+        "UnitsPull.UnitsPullItem.SetItem",
+        "UnitsPullDestroyTimed.OnEnable",
+        "UnitMain.reset",
+        "GateButton.lockBuild",
+        "Players.getEclipseUnitMaterialPath",
+        "NeutralBotAnimationKill.OnAnimationTelegraph"
+      ],
+      "veto11_400ms_telegraph_events_verified": 10,
+      "frame0_audio_transient_ceiling_ms": 16,
+      "blocker3_circle_mesh_and_rune": {
+        "bounds_xyz": {
+          "x": [
+            -0.5,
+            0.5
+          ],
+          "y": [
+            0.0,
+            0.0
+          ],
+          "z": [
+            -0.5,
+            0.5
+          ]
+        },
+        "center_xyz": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "bounds_uv": {
+          "u": [
+            0.0,
+            1.0
+          ],
+          "v": [
+            0.0,
+            1.0
+          ]
+        },
+        "active_alpha_and_luma_pct": 73.73,
+        "barycentric_sampled_active_pct": 73.61,
+        "on_condition_vanilla_intact_no_t0_telegraph": true
+      },
+      "blocker4_skeleton_setup_materials_auto": [
+        {
+          "id": "19-2_Skeletron",
+          "rm_key": "prefabs/units/branch6/unit0",
+          "guid": "2c8132e529e96b94dbfb0e71635684d3",
+          "unit_main_pid": 129,
+          "material_changer_pid": 154,
+          "rb64": 1,
+          "typetree_setupMaterialsAuto": true,
+          "material_changer_items": 13
+        },
+        {
+          "id": "19-5_SkeletonHound",
+          "rm_key": "prefabs/units/branch6/unit3",
+          "guid": "435cd86d485ce0b4ebd9d16ccfd6803e",
+          "unit_main_pid": 125,
+          "material_changer_pid": 139,
+          "rb64": 1,
+          "typetree_setupMaterialsAuto": true,
+          "material_changer_items": 12
+        }
+      ],
+      "faz4_kinetic_and_prefab_hooks": {
+        "decompiled_cs_files_verified_count": 14,
+        "decompiled_cs_files_verified": [
+          "BuildingMain.cs",
+          "TurretBuilding.cs",
+          "TurretGate.cs",
+          "TurretFireGate.cs",
+          "FxGateA_Add.cs",
+          "GateButton.cs",
+          "BuildingPlace.cs",
+          "VillageMain.cs",
+          "LinkerVillageCatchColors.cs",
+          "LinkerVillageCatch.cs",
+          "Trebuchet.cs",
+          "SpecialEffect.cs",
+          "UnitAura.cs",
+          "UnitSpecial.cs"
+        ],
+        "hotfix_csharp_locks": {
+          "linker_village_catch_static_stump_mats_zero_setcolor": true,
+          "special_effect_crown_p1_p2_zero_setcolor": true,
+          "unit_aura_p2_and_cached_quad_tr_zero_find_in_update": true,
+          "building_place_update_rotate_vortex": true
+        },
+        "bounce_elastic_violations": 0,
+        "forbidden_hsv_violations": 0,
+        "verified_special_prefabs": 13,
+        "circle_origin_normalized": true
+      }
+    }
+  ]
+}

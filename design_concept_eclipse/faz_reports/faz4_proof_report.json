@@ -1,0 +1,67 @@
+{
+  "proof_png": "/working_dir/c_4f0302a2fd165dbd/artifacts/file_generation/ttl=63d/output/faz4-kaleler-kuleler-koyler-vfx-before-after.png",
+  "dimensions": [
+    2400,
+    1920
+  ],
+  "background_hex": "#0B0C0F",
+  "strict_mode": true,
+  "decoded_strictly_from_packed_obb": true,
+  "synthetic_faction_tinting_used": false,
+  "sa9_expected_tex_pids_verified_count": 24,
+  "sa9_expected_tex_missing_pids": [],
+  "sa9_faz4_pids_verified_count": 43,
+  "sa9_faz4_missing_pids": [],
+  "fallback_synthesized_assets": [],
+  "stump_p0_p1_p2_p5_and_crown_p2_mean_rgb": {
+    "StumpRingsP0": [
+      36.92,
+      38.68,
+      42.99
+    ],
+    "StumpRingsP1": [
+      220.85,
+      176.52,
+      93.06
+    ],
+    "StumpRingsP2": [
+      191.58,
+      22.37,
+      15.82
+    ],
+    "StumpRingsP5": [
+      126.86,
+      133.65,
+      144.76
+    ],
+    "EclipseCrownTexP2": [
+      104.7,
+      14.19,
+      9.87
+    ],
+    "EclipseAuraAtlasP2": [
+      139.78,
+      20.21,
+      14.47
+    ]
+  },
+  "turret_crack_measurements_pct": {
+    "P1_L0_to_L4": [
+      0.0,
+      4.8,
+      20.0,
+      29.9,
+      41.4
+    ],
+    "P2_L0_to_L4": [
+      0.0,
+      4.8,
+      20.0,
+      29.9,
+      41.4
+    ]
+  },
+  "hsv_zero_neon_audit_count": 39,
+  "max_purple_ratio": 0.0,
+  "max_cyan_ratio": 0.0
+}
