@@ -905,13 +905,28 @@ def synthesize_runes_emissive_rgba(v_runes_rgba: np.ndarray, size: int = 256) ->
 # =============================================================================
 
 def _extract_rect_xywh(rect_dict: dict[str, Any], tw: int, th: int, coords_mode: int) -> tuple[int, int, int, int]:
-    x = float(rect_dict.get("x", rect_dict.get("m_XMin", 0.0)))
-    y = float(rect_dict.get("y", rect_dict.get("m_YMin", 0.0)))
-    w = float(rect_dict.get("width", rect_dict.get("m_Width", 0.0)))
-    h = float(rect_dict.get("height", rect_dict.get("m_Height", 0.0)))
+    r_x = float(rect_dict.get("x", rect_dict.get("m_XMin", 0.0)))
+    r_y = float(rect_dict.get("y", rect_dict.get("m_YMin", 0.0)))
+    r_w = float(rect_dict.get("width", rect_dict.get("m_Width", 0.0)))
+    r_h = float(rect_dict.get("height", rect_dict.get("m_Height", 0.0)))
     if coords_mode == 1:
-        return round(x * tw), round(y * th), round(w * tw), round(h * th)
-    return round(x), round(y), round(w), round(h)
+        x0 = round(r_x * tw)
+        x1 = round((r_x + r_w) * tw)
+        y0 = round((1.0 - (r_y + r_h)) * th)
+        y1 = round((1.0 - r_y) * th)
+        if x1 == x0 and r_w > 0.0:
+            x0 = math.floor(r_x * tw)
+            x1 = math.ceil((r_x + r_w) * tw)
+        if y1 == y0 and r_h > 0.0:
+            y0 = math.floor((1.0 - (r_y + r_h)) * th)
+            y1 = math.ceil((1.0 - r_y) * th)
+        rx, ry, rw, rh = x0, y0, x1 - x0, y1 - y0
+    else:
+        rx = round(r_x)
+        ry = round(r_y)
+        rw = round(r_w)
+        rh = round(r_h)
+    return rx, ry, rw, rh
 
 
 def _load_uiatlas_and_tk2d_typetree_gen(apk_path: Path) -> TypeTreeGenerator:

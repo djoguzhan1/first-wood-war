@@ -50,6 +50,7 @@ import json
 import struct
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 from typing import Any, Final
 
@@ -242,17 +243,37 @@ def _read_vanilla_apk_bytes(vanilla: Any, fname: str) -> bytes:
     raise TypeError(f"Unsupported VanillaArchiveReader instance for APK: {type(vanilla)!r}")
 
 
-def _build_firstpass_typetree_gen() -> TypeTreeGenerator:
-    gen = TypeTreeGenerator(UNITY_VERSION)
-    refs_dir = BUILD_DIR / "refs"
-    if not refs_dir.is_dir():
-        raise FileNotFoundError(
-            f"Missing {refs_dir}; run `python3 build_mod.py --dll-only` before prefab wiring."
-        )
-    for dll in sorted(refs_dir.glob("*.dll")):
-        if dll.name != "Assembly-UnityScript.dll":
-            gen.load_dll(dll.read_bytes())
-    return gen
+_FIRSTPASS_NODES_CACHE: dict[tuple[str, str], Any] = {}
+
+
+def _load_unity4_firstpass_nodes_map(
+    apk_path: Path = pcs.DEFAULT_APK,
+    class_names: tuple[str, ...] = ("UILabel", "UIFilledSprite", "UISlicedSprite", "UISprite", "UIDraggablePanel"),
+) -> dict[str, Any]:
+    """Build Unity 4.3.3f1 normalized AssetRipper TypeTreeNode definitions for `Assembly-CSharp-firstpass`
+    from pure Vanilla APK `assets/bin/Data/Managed/*.dll` (excluding `FwwEnhanced.dll`, loading `.bak` if present)
+    so `PPtr` `m_Script.m_PathID` (`SInt32`) roundtrips 100% bit-identically (`0` upper-byte truncation!).
+    """
+    apk_key = str(Path(apk_path).resolve())
+    missing = [c for c in class_names if (apk_key, c) not in _FIRSTPASS_NODES_CACHE]
+    if missing:
+        gen_ar = TypeTreeGenerator(UNITY_VERSION, generator="AssetRipper")
+        with zipfile.ZipFile(apk_path, "r") as za:
+            names = sorted(za.namelist())
+            names_set = set(names)
+            for nm in names:
+                if nm.startswith("assets/bin/Data/Managed/") and nm.endswith(".dll") and not nm.endswith("FwwEnhanced.dll"):
+                    bak = nm + ".bak"
+                    gen_ar.load_dll(za.read(bak if bak in names_set else nm))
+        for cls_name in missing:
+            _FIRSTPASS_NODES_CACHE[(apk_key, cls_name)] = pcs._normalize_assetripper_nodes_for_unity4(
+                gen_ar.get_nodes("Assembly-CSharp-firstpass", cls_name)
+            )
+    return {c: _FIRSTPASS_NODES_CACHE[(apk_key, c)] for c in class_names}
+
+
+_load_firstpass_typetree_gen = _load_unity4_firstpass_nodes_map
+_build_firstpass_typetree_gen = _load_unity4_firstpass_nodes_map
 
 
 def is_rgba_color_forbidden(r: float, g: float, b: float, a: float = 1.0) -> bool:
@@ -405,10 +426,10 @@ def apply_faz4_prefab_wiring(
         {"time": 1.0, "value": 1.0, "inTangent": 0.15, "outTangent": 0.0},
     ])
 
-    gen = _build_firstpass_typetree_gen()
-    label_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UILabel")
-    filled_sprite_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UIFilledSprite")
-    sliced_sprite_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UISlicedSprite")
+    u4_nodes = _load_unity4_firstpass_nodes_map()
+    label_nodes = u4_nodes["UILabel"]
+    filled_sprite_nodes = u4_nodes["UIFilledSprite"]
+    sliced_sprite_nodes = u4_nodes["UISlicedSprite"]
 
     def _load_live_or_vanilla_obb(guid: str):
         fpath = obb_dir / guid
@@ -516,7 +537,12 @@ def apply_faz4_prefab_wiring(
                         "a": RGBA_TEXT_OUTLINE[3],
                     }
                     ltt["mEffectDistance"] = {"x": 1.5, "y": 1.5}
-                    obj.save_typetree(ltt, label_nodes)
+                    raw_before = bytes(obj.get_raw_data())
+                    raw_written = bytes(obj.save_typetree(ltt, label_nodes))
+                    assert bytes(obj.get_raw_data())[:20] == raw_before[:20]
+                    assert raw_written[:20] == raw_before[:20], (
+                        f"{rm_key} ({guid}):{pid} UILabel 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+                    )
                     patched_labels += 1
                     found_label = True
 
@@ -534,18 +560,30 @@ def apply_faz4_prefab_wiring(
     #    - `PID=37` (`PlayerNeutral` `UIFilledSprite`): neon yellow -> neutral white `(1,1,1,1)`
     # -------------------------------------------------------------------------
     _, sf_ti, fp_ti = _load_live_or_vanilla_obb(TURRET_ICON_GUID)
-    tt_mp = sf_ti.objects[34].read_typetree(filled_sprite_nodes)
+    obj_mp = sf_ti.objects[34]
+    tt_mp = obj_mp.read_typetree(filled_sprite_nodes)
     tt_mp["mColor"] = {
         "r": RGBA_SOLAR_GOLD[0],
         "g": RGBA_SOLAR_GOLD[1],
         "b": RGBA_SOLAR_GOLD[2],
         "a": 1.0,
     }
-    sf_ti.objects[34].save_typetree(tt_mp, filled_sprite_nodes)
+    raw_before = bytes(obj_mp.get_raw_data())
+    raw_written = bytes(obj_mp.save_typetree(tt_mp, filled_sprite_nodes))
+    assert bytes(obj_mp.get_raw_data())[:20] == raw_before[:20]
+    assert raw_written[:20] == raw_before[:20], (
+        f"turreticon:34 UIFilledSprite 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+    )
 
-    tt_pn = sf_ti.objects[37].read_typetree(filled_sprite_nodes)
+    obj_pn = sf_ti.objects[37]
+    tt_pn = obj_pn.read_typetree(filled_sprite_nodes)
     tt_pn["mColor"] = {"r": 1.0, "g": 1.0, "b": 1.0, "a": 1.0}
-    sf_ti.objects[37].save_typetree(tt_pn, filled_sprite_nodes)
+    raw_before = bytes(obj_pn.get_raw_data())
+    raw_written = bytes(obj_pn.save_typetree(tt_pn, filled_sprite_nodes))
+    assert bytes(obj_pn.get_raw_data())[:20] == raw_before[:20]
+    assert raw_written[:20] == raw_before[:20], (
+        f"turreticon:37 UIFilledSprite 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+    )
     patched_sprites += 2
     _save_sf(sf_ti, fp_ti)
     patched_containers.append(TURRET_ICON_GUID)
@@ -628,9 +666,15 @@ def apply_faz4_prefab_wiring(
     )
     patched_tween_colors += 3
 
-    tt_wdot = sf_te.objects[12].read_typetree(sliced_sprite_nodes)
+    obj_wdot = sf_te.objects[12]
+    tt_wdot = obj_wdot.read_typetree(sliced_sprite_nodes)
     tt_wdot["mColor"] = {"r": 1.000, "g": 0.831, "b": 0.439, "a": 0.92}
-    sf_te.objects[12].save_typetree(tt_wdot, sliced_sprite_nodes)
+    raw_before = bytes(obj_wdot.get_raw_data())
+    raw_written = bytes(obj_wdot.save_typetree(tt_wdot, sliced_sprite_nodes))
+    assert bytes(obj_wdot.get_raw_data())[:20] == raw_before[:20]
+    assert raw_written[:20] == raw_before[:20], (
+        f"trebucheteffect:12 UISlicedSprite 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+    )
     patched_sprites += 1
     _save_sf(sf_te, fp_te)
     patched_containers.append(TREBUCHET_EFFECT_GUID)
@@ -647,9 +691,15 @@ def apply_faz4_prefab_wiring(
     )
     patched_tween_colors += 1
 
-    tt_aim = sf_ta.objects[6].read_typetree(sliced_sprite_nodes)
+    obj_aim = sf_ta.objects[6]
+    tt_aim = obj_aim.read_typetree(sliced_sprite_nodes)
     tt_aim["mColor"] = {"r": 1.000, "g": 0.988, "b": 0.910, "a": 0.96}
-    sf_ta.objects[6].save_typetree(tt_aim, sliced_sprite_nodes)
+    raw_before = bytes(obj_aim.get_raw_data())
+    raw_written = bytes(obj_aim.save_typetree(tt_aim, sliced_sprite_nodes))
+    assert bytes(obj_aim.get_raw_data())[:20] == raw_before[:20]
+    assert raw_written[:20] == raw_before[:20], (
+        f"trebuchetaim:6 UISlicedSprite 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+    )
     patched_sprites += 1
     _save_sf(sf_ta, fp_ta)
     patched_containers.append(TREBUCHET_AIM_GUID)
@@ -680,10 +730,10 @@ def verify_faz4_prefab_wiring(obb_data: Path, apk_data: Path) -> dict[str, Any]:
     obb_dir = _resolve_data_dir(Path(obb_data))
     apk_dir = _resolve_data_dir(Path(apk_data))
 
-    gen = _build_firstpass_typetree_gen()
-    label_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UILabel")
-    filled_sprite_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UIFilledSprite")
-    sliced_sprite_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UISlicedSprite")
+    u4_nodes = _load_unity4_firstpass_nodes_map()
+    label_nodes = u4_nodes["UILabel"]
+    filled_sprite_nodes = u4_nodes["UIFilledSprite"]
+    sliced_sprite_nodes = u4_nodes["UISlicedSprite"]
 
     # 1. Verify `prefabs/fillings/circle` origin normalization
     sf_circle = list(UnityPy.load((obb_dir / CIRCLE_FILLING_GUID).read_bytes()).files.values())[0]
@@ -729,6 +779,10 @@ def verify_faz4_prefab_wiring(obb_data: Path, apk_data: Path) -> dict[str, Any]:
                 except Exception:
                     ltt = None
                 if ltt is not None and "mEffectStyle" in ltt and "mText" in ltt:
+                    assert ltt["m_Script"]["m_PathID"] == 655, (
+                        f"{rm_key}: UILabel m_Script.m_PathID={ltt['m_Script']['m_PathID']} != 655"
+                    )
+                    assert ltt["mFont"]["m_PathID"] != 0, f"{rm_key}: UILabel mFont lost PPtr: {ltt['mFont']}"
                     assert ltt["mEffectStyle"] == 2, f"{rm_key}: UILabel mEffectStyle={ltt['mEffectStyle']} != 2 (Outline)"
                     mc = ltt["mColor"]
                     assert not is_rgba_color_forbidden(mc["r"], mc["g"], mc["b"], mc["a"]), (
@@ -744,6 +798,8 @@ def verify_faz4_prefab_wiring(obb_data: Path, apk_data: Path) -> dict[str, Any]:
     sf_ti = list(UnityPy.load((obb_dir / TURRET_ICON_GUID).read_bytes()).files.values())[0]
     for spid in (34, 37):
         stt = sf_ti.objects[spid].read_typetree(filled_sprite_nodes)
+        assert stt["m_Script"]["m_PathID"] == 253, f"turreticon:{spid} m_Script.m_PathID={stt['m_Script']['m_PathID']} != 253"
+        assert stt["mAtlas"]["m_PathID"] != 0, f"turreticon:{spid} mAtlas lost PPtr: {stt['mAtlas']}"
         mc = stt["mColor"]
         assert not is_rgba_color_forbidden(mc["r"], mc["g"], mc["b"], mc["a"]), (
             f"turreticon PID={spid} still has forbidden mColor={mc}"
@@ -768,12 +824,18 @@ def verify_faz4_prefab_wiring(obb_data: Path, apk_data: Path) -> dict[str, Any]:
         c1 = struct.unpack_from("<4f", ctw["tail"], 16)
         assert not is_rgba_color_forbidden(*c0) and not is_rgba_color_forbidden(*c1)
     assert abs(_parse_uitweener_raw(bytes(sf_te.objects[17].get_raw_data()))["duration"] - 4.0) < 1e-3
-    wdot_mc = sf_te.objects[12].read_typetree(sliced_sprite_nodes)["mColor"]
+    wdot_tt = sf_te.objects[12].read_typetree(sliced_sprite_nodes)
+    assert wdot_tt["m_Script"]["m_PathID"] == 452, f"trebucheteffect:12 m_Script.m_PathID={wdot_tt['m_Script']['m_PathID']} != 452"
+    assert wdot_tt["mAtlas"]["m_PathID"] != 0, f"trebucheteffect:12 mAtlas lost PPtr: {wdot_tt['mAtlas']}"
+    wdot_mc = wdot_tt["mColor"]
     assert not is_rgba_color_forbidden(wdot_mc["r"], wdot_mc["g"], wdot_mc["b"], wdot_mc["a"])
 
     sf_ta = list(UnityPy.load((obb_dir / TREBUCHET_AIM_GUID).read_bytes()).files.values())[0]
     rb_ta = bytes(sf_ta.objects[5].get_raw_data())
     assert len(rb_ta) == 144 and _parse_uitweener_raw(rb_ta)["method"] == 0
+    aim_tt = sf_ta.objects[6].read_typetree(sliced_sprite_nodes)
+    assert aim_tt["m_Script"]["m_PathID"] == 452, f"trebuchetaim:6 m_Script.m_PathID={aim_tt['m_Script']['m_PathID']} != 452"
+    assert aim_tt["mAtlas"]["m_PathID"] != 0, f"trebuchetaim:6 mAtlas lost PPtr: {aim_tt['mAtlas']}"
 
     # 5. Optional live Wave-2 cross-checks when `sharedassets9.assets` / `mainData` exist in `obb_dir`/`apk_dir`
     sa9_atlas0_status = "SKIPPED_ISOLATED"

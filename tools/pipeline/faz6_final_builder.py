@@ -25,7 +25,8 @@ Orchestrates the deterministic 10-step zero-overwrite master build chain:
             - Faz 4 (`faz4-kaleler-kuleler-koyler-vfx-before-after.png`, `strict=True`)
             - Faz 5 (`faz5-dunya-haritasi-35harita-before-after.png`, `strict=True` + `verify_zero_mae_rerender`, updates `map3`)
             - Faz 6 (`faz6-sinematik-muzik-98sfx-before-after.png`, `strict=True` + `verify_zero_mae_rerender` `MAE == 0.0`)
-            -> `_build/faz6_proof_report.json`
+            - Faz 6 R2 Hotfix (`faz6-r2-9atlas-yukleme-ekrani-before-after.png`, `strict=True` + `verify_zero_mae_rerender` `MAE == 0.0`)
+            -> `_build/faz6_proof_report.json` & `_build/faz6_r2_hotfix_proof_report.json`
 """
 from __future__ import annotations
 
@@ -74,6 +75,11 @@ try:
 except ImportError:
     faz6_obb_proof_specialist = None  # type: ignore[assignment]
 
+try:
+    from tools.pipeline import faz6_r2_atlas_hotfix_proof_specialist
+except ImportError:
+    faz6_r2_atlas_hotfix_proof_specialist = None  # type: ignore[assignment]
+
 BUILD_DIR = REPO_ROOT / "_build"
 OBB_MERGED_DIR = BUILD_DIR / "obb_merged"
 OBB_DATA = OBB_MERGED_DIR / "assets" / "bin" / "Data"
@@ -99,11 +105,12 @@ def _load_faz6_specialists() -> tuple[Any, Any, Any]:
 
 
 def _load_faz6_proof_specialist() -> Any:
-    """Import Faz 6 packed-OBB proof specialist module."""
+    """Import Faz 6 packed-OBB AV proof specialist module."""
     global faz6_obb_proof_specialist
     if faz6_obb_proof_specialist is not None:
         return faz6_obb_proof_specialist
     candidates = [
+        "tools.pipeline.faz6_av_proof_specialist",
         "tools.pipeline.faz6_obb_proof_specialist",
         "tools.pipeline.faz6_proof_specialist",
     ]
@@ -115,9 +122,21 @@ def _load_faz6_proof_specialist() -> Any:
         except ImportError as exc:
             last_err = exc
     for py_path in sorted((REPO_ROOT / "tools" / "pipeline").glob("faz6*proof*.py")):
+        if "r2" in py_path.stem:
+            continue
         faz6_obb_proof_specialist = importlib.import_module(f"tools.pipeline.{py_path.stem}")
         return faz6_obb_proof_specialist
-    raise ImportError("Could not import Faz 6 proof specialist (`tools.pipeline.faz6_obb_proof_specialist`).") from last_err
+    raise ImportError("Could not import Faz 6 proof specialist (`tools.pipeline.faz6_av_proof_specialist`).") from last_err
+
+
+def _load_faz6_r2_proof_specialist() -> Any:
+    """Import Faz 6 R2 hotfix contact sheet specialist module (`faz6_r2_atlas_hotfix_proof_specialist`)."""
+    global faz6_r2_atlas_hotfix_proof_specialist
+    if faz6_r2_atlas_hotfix_proof_specialist is None:
+        faz6_r2_atlas_hotfix_proof_specialist = importlib.import_module(
+            "tools.pipeline.faz6_r2_atlas_hotfix_proof_specialist"
+        )
+    return faz6_r2_atlas_hotfix_proof_specialist
 
 
 def _resolve_verify_callable(module: Any, preferred_names: list[str]) -> tuple[str, Any]:
@@ -563,12 +582,13 @@ def _invoke_faz6_zero_mae_rerender(
 
 
 def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Path) -> dict:
-    """Step 10: Render/refresh Faz 1..6 Visual & Audio/Video Proof Sheets from Final Faz 6 Packed OBB + APK."""
+    """Step 10: Render/refresh Faz 1..6 + Faz 6 R2 Hotfix Proof Sheets from Final Faz 6 Packed OBB + APK."""
     out_dir.mkdir(parents=True, exist_ok=True)
     PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
     src_obb = obbp.resolve_default_obb()
     base_apk = REPO_ROOT / "FirstWoodWar_2.4_phone.apk"
     uzm_f6d = _load_faz6_proof_specialist()
+    uzm_f6_r2 = _load_faz6_r2_proof_specialist()
 
     faz1_name = "faz1-pilot-onizleme-before-after.png"
     faz1_out = out_dir / faz1_name
@@ -582,14 +602,15 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
     faz4_out = out_dir / "faz4-kaleler-kuleler-koyler-vfx-before-after.png"
     faz5_out = out_dir / "faz5-dunya-haritasi-35harita-before-after.png"
     faz6_out = out_dir / "faz6-sinematik-muzik-98sfx-before-after.png"
+    faz6_r2_out = out_dir / "faz6-r2-9atlas-yukleme-ekrani-before-after.png"
 
-    print("[OBB-Decode Proof 1/5] Rendering Faz 2 Proof Sheet from Final Faz 6 Packed OBB...")
+    print("[OBB-Decode Proof 1/6] Rendering Faz 2 Proof Sheet from Final Faz 6 Packed OBB...")
     fas.verify_and_rerender_faz2_proof_from_packed_obb(packed_obb, packed_apk, faz2_out)
 
-    print("[OBB-Decode Proof 2/5] Rendering Faz 3 Proof Sheet from Final Faz 6 Packed OBB...")
+    print("[OBB-Decode Proof 2/6] Rendering Faz 3 Proof Sheet from Final Faz 6 Packed OBB...")
     fas.render_faz3_proof_from_packed_obb(packed_obb, packed_apk, BUILD_DIR / "faz3_transform_summary.json", faz3_out)
 
-    print("[OBB-Decode Proof 3/5] Rendering Faz 4 Proof Sheet (`strict=True`) from Final Faz 6 Packed OBB...")
+    print("[OBB-Decode Proof 3/6] Rendering Faz 4 Proof Sheet (`strict=True`) from Final Faz 6 Packed OBB...")
     faz4_proof_rep = uzm_f4d.render_faz4_proof_from_packed_obb(
         src_obb,
         packed_obb,
@@ -603,7 +624,7 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
         encoding="utf-8",
     )
 
-    print("[OBB-Decode Proof 4/5] Rendering Faz 5 Proof Sheet (`strict=True` + `map3` fix) + Zero-MAE Rerender...")
+    print("[OBB-Decode Proof 4/6] Rendering Faz 5 Proof Sheet (`strict=True` + `map3` fix) + Zero-MAE Rerender...")
     faz5_proof_rep = uzm_f5d.render_faz5_proof_from_packed_obb(
         src_obb,
         packed_obb,
@@ -630,7 +651,7 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
         encoding="utf-8",
     )
 
-    print("[OBB-Decode Proof 5/5] Rendering Faz 6 Proof Sheet (`strict=True`) + Deterministic Zero-MAE Rerender (`MAE == 0.0`)...")
+    print("[OBB-Decode Proof 5/6] Rendering Faz 6 Proof Sheet (`strict=True`) + Deterministic Zero-MAE Rerender (`MAE == 0.0`)...")
     faz6_proof_rep = _invoke_faz6_proof_render(
         uzm_f6d,
         src_obb,
@@ -649,10 +670,52 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
         packed_apk,
         strict=True,
     )
+
+    print(
+        "[OBB-Decode Proof 6/6] Rendering Faz 6 R2 Hotfix Contact Sheet "
+        "(`9` `mCoordinates==1` UIAtlases + `level3`/`sa0:2`, `strict=True`, `MAE == 0.0`)..."
+    )
+    faz6_r2_proof_rep = uzm_f6_r2.render_faz6_r2_hotfix_contact_sheet(
+        src_obb,
+        packed_obb,
+        faz6_r2_out,
+        strict=True,
+        vanilla_apk_path=base_apk,
+        modded_apk_path=packed_apk,
+    )
+    faz6_r2_rerender_rep = uzm_f6_r2.verify_zero_mae_rerender(
+        src_obb,
+        packed_obb,
+        faz6_r2_out,
+        vanilla_apk_path=base_apk,
+        modded_apk_path=packed_apk,
+        strict=True,
+    )
+    assert float(faz6_r2_rerender_rep["mae"]) == 0.0, (
+        f"Faz 6 R2 Hotfix Contact Sheet Deterministic Rerender FAIL: expected MAE == 0.0, got {faz6_r2_rerender_rep['mae']}!"
+    )
+    faz6_r2_proof_rep["mae"] = faz6_r2_rerender_rep["mae"]
+    faz6_r2_proof_rep["zero_mae_rerender"] = faz6_r2_rerender_rep
+    (BUILD_DIR / "faz6_r2_hotfix_proof_report.json").write_text(
+        json.dumps(faz6_r2_proof_rep, indent=2, ensure_ascii=False, default=str) + "\n",
+        encoding="utf-8",
+    )
+
     faz6_proof_rep["mae"] = faz6_rerender_rep["mae"]
     faz6_proof_rep["zero_mae_rerender"] = faz6_rerender_rep
     faz6_proof_rep.setdefault("synthetic_tinting_used", False)
     faz6_proof_rep.setdefault("synthetic_faction_tinting_used", False)
+    faz6_proof_rep["faz6_r2_hotfix_proof"] = {
+        "proof_png": str(faz6_r2_out),
+        "report_json": str(BUILD_DIR / "faz6_r2_hotfix_proof_report.json"),
+        "zero_mae_rerender": faz6_r2_rerender_rep,
+        "nine_mcoord1_summary": faz6_r2_proof_rep.get("nine_mcoord1_summary"),
+        "monobehaviour_m_script_audit": {
+            k: v
+            for k, v in faz6_r2_proof_rep.get("monobehaviour_m_script_audit", {}).items()
+            if k != "corrupted_samples"
+        },
+    }
     faz6_proof_rep["all_phase_proof_sheets"] = {
         "faz1": str(faz1_out) if faz1_out.is_file() else None,
         "faz2": str(faz2_out),
@@ -660,11 +723,13 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
         "faz4": str(faz4_out),
         "faz5": str(faz5_out),
         "faz6": str(faz6_out),
+        "faz6_r2_hotfix": str(faz6_r2_out),
         "faz5_zero_mae_verified": float(faz5_rerender_rep["mae"]) == 0.0,
         "faz6_zero_mae_verified": float(faz6_rerender_rep["mae"]) == 0.0,
+        "faz6_r2_zero_mae_verified": float(faz6_r2_rerender_rep["mae"]) == 0.0,
     }
 
-    for src_png in (faz2_out, faz3_out, faz4_out, faz5_out, faz6_out):
+    for src_png in (faz2_out, faz3_out, faz4_out, faz5_out, faz6_out, faz6_r2_out):
         dst_prev = PREVIEW_DIR / src_png.name
         if src_png.resolve() != dst_prev.resolve():
             shutil.copy2(src_png, dst_prev)
@@ -677,7 +742,7 @@ def render_all_packed_obb_proofs(packed_obb: Path, packed_apk: Path, out_dir: Pa
 
 
 def run_full_zero_overwrite_chain(out_dir: Path) -> dict:
-    """Execute the complete 10-step Vanilla -> Faz 1..6 -> Final OBB/APK -> Faz 1..6 Proofs zero-overwrite pipeline."""
+    """Execute the complete 10-step Vanilla -> Faz 1..6 -> Final OBB/APK -> Faz 1..6 + R2 Proofs zero-overwrite pipeline."""
     src_obb = obbp.resolve_default_obb()
     base_apk = REPO_ROOT / "FirstWoodWar_2.4_phone.apk"
 
@@ -714,7 +779,7 @@ def run_full_zero_overwrite_chain(out_dir: Path) -> dict:
     print("=== [LİDER-0 FINAL CHAIN STEP 9/10] Packaging Final Release (`_build/faz6_release/` OBB <= 195.00 MiB + Final APK v1..v4) ===")
     pkg = package_faz6_release()
 
-    print("=== [LİDER-0 FINAL CHAIN STEP 10/10] Rendering Packed-OBB Proof Sheets (`Faz 1..6`, `strict=True`, `MAE == 0.0`) ===")
+    print("=== [LİDER-0 FINAL CHAIN STEP 10/10] Rendering Packed-OBB Proof Sheets (`Faz 1..6 + R2`, `strict=True`, `MAE == 0.0`) ===")
     packed_obb = Path(pkg["obb"]["out_obb"])
     packed_apk = Path(pkg["apk"]["out_apk"])
     proof_rep = render_all_packed_obb_proofs(packed_obb, packed_apk, out_dir)
@@ -732,11 +797,11 @@ def main() -> None:
     ap.add_argument(
         "--full-chain",
         action="store_true",
-        help="Run clean Vanilla -> Faz 1 -> Faz 2 -> Faz 3 -> Faz 4 -> Faz 5 -> Faz 6 -> Final Package -> Faz 1..6 OBB Proofs",
+        help="Run clean Vanilla -> Faz 1 -> Faz 2 -> Faz 3 -> Faz 4 -> Faz 5 -> Faz 6 -> Final Package -> Faz 1..6 + R2 OBB Proofs",
     )
     ap.add_argument("--build-all", action="store_true", help="Run Faz 6 transform & verification on current _build/obb_merged")
     ap.add_argument("--package", action="store_true", help="Repack Faz 6 Final OBB + Signed Final APK and build manifest")
-    ap.add_argument("--render-obb-proofs", action="store_true", help="Render Faz 1..6 proofs from Faz 6 final packed OBB")
+    ap.add_argument("--render-obb-proofs", action="store_true", help="Render Faz 1..6 + R2 proofs from Faz 6 final packed OBB")
     ap.add_argument("--assets-out", type=Path, default=DEFAULT_ARTIFACTS_OUT, help="Output directory for before/after proof PNGs")
     args = ap.parse_args()
 

@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""First Wood War v2.4 (vc53) — Faz 5 UZM-B Specialist Module:
-46-Scene Atmosphere (`LevelInfo` / `RenderSettings`), `level6` (`menu.unity`) Podium Isolation,
-`MenuFog` (`sa4:3` + `sa4:15`), `Lightbeam`, `PathSwitcher` Junction Arrows & `MenuPoints` CLR/IL Companion.
+"""First Wood War v2.4 (vc53) — Faz 5 UZM-B / R2-UZM-2 Specialist Module:
+46-Scene Atmosphere (`LevelInfo` / `RenderSettings`), `level3` (`main.unity`) Loading Screen
+(`ParticleSystem` + `UIFilledSprite` + `APK:sharedassets0.assets:2` `500x500` Eclipse Icon),
+`level6` (`menu.unity`) Podium Isolation, `MenuFog` (`sa4:3` + `sa4:15`), `Lightbeam`,
+`PathSwitcher` Junction Arrows & `MenuPoints` CLR/IL Companion.
 
 Strict Wave-1 Isolation & Wave-2 Order-Independence Contract:
   - Owned pipeline module: `tools/pipeline/faz5_scene_atmosphere_clr_specialist.py`
   - Companion CLR/IL patch: `tools/ModPatcher/EclipseVisualPatches.cs` (`PatchMenuPointsCampaignNodes`)
   - Primary Wave 2 entrypoints:
-      * `apply_faz5_scene_atmosphere_and_prefabs(obb_dir: Path, apk_dir: Path, vanilla: VanillaArchiveReader) -> dict`
-      * `verify_faz5_scene_atmosphere_and_geography(obb_dir: Path, apk_dir: Path, vanilla: VanillaArchiveReader) -> dict`
+      * `apply_level3_and_sa0_loading_screen_eclipse(obb_dir: Path, apk_dir: Path, vanilla=None) -> dict`
+      * `apply_scene_atmosphere_and_menupoints(obb_dir: Path, apk_dir: Path, vanilla=None) -> dict`
+      * `apply_faz5_scene_atmosphere_and_prefabs(obb_dir: Path, apk_dir: Path, vanilla=None) -> dict`
+      * `verify_faz5_scene_atmosphere_and_geography(obb_dir: Path, apk_dir: Path, vanilla=None) -> dict`
   - Disjoint Container Ownership & Live-Container Preservation:
-      Always loads live containers from `obb_dir` when present (falling back to `vanilla.read_asset_bytes`
+      Always loads live containers from `obb_dir` / `apk_dir` when present (falling back to `vanilla.read_asset_bytes`
       only when absent) so Faz 1–4 and Wave 1/2 `UZM-A` / `UZM-C` outputs are 100% preserved in any order:
       1. `level8 .. level42` (`35` battle scenes, honoring `Scene[13]=level12=map6.unity` &
          `Scene[14]=level13=map5.unity`): mutates ONLY `LevelInfo` (`raw[24:68]` 11 float32s, preserving
@@ -21,16 +25,25 @@ Strict Wave-1 Isolation & Wave-2 Order-Independence Contract:
          `m_AmbientLight = #444954`), `FXCamera` (`PID=1948`) background `#2A2F38`, and sanitizes
          forbidden cyan/purple/neon-lime `ParticleSystem` vertex colors in `level6` while keeping all
          `Transform` (`35` `Point1..35` etc.) and `Mesh` objects at `0.000000f` deviation.
-      3. `sharedassets4.assets:3` (`MenuFog`) + `sharedassets4.assets:15` (`smoke` `32x32 RGBA32`):
+      3. `level3` (`main.unity` / `StaticLoader`) & `APK:sharedassets0.assets:2` (`500x500` `512x512`):
+         calibrates `PS:113` (`FireBlue` -> Crimson Magma `#FF1A24 -> #9E0B14`), `PS:111` (`FireRed` ->
+         White-Gold/Amber `#FFFCE8 -> #FFD470` preserving original alpha), `PS:112` (`End` -> Eclipse Gold
+         `#FFD470 -> #D99226`), `PS:114` (`Back` -> White-Gold -> Eclipse Gold `#FFFCE8 -> #FFD470`),
+         `MB:128` (`LoaderBack`), `MB:156` (`Loader`), and `MB:150` (`Foreground`) -> `#FFD470` (`0` `m_Script`
+         drift across all `68` `MonoBehaviour`s), and converts `APK:sharedassets0.assets:2` (`500x500`) to
+         Shou Sugi Ban charred wood (`#0D0E11 -> #242120`) + P1 White-Gold (`x < 256`) + P2 Crimson Magma
+         (`x >= 256`, `B <= G` clamped `0%` purple/cyan) in `ETC_RGB4` (`131,072 B`) while keeping `sa0:1`
+         and all `715` `MonoScript`s (`sa0:3..717`) 100% byte-identical.
+      4. `sharedassets4.assets:3` (`MenuFog`) + `sharedassets4.assets:15` (`smoke` `32x32 RGBA32`):
          keeps `sa4:3` `m_Shader` strictly bound to `sa4:17` (`Mobile-Particle-Add`) for `KİLİT-3`
          shader-property self-test compatibility, and calibrates `sa4:15` to `#464E5C -> #A6B0BE`
          silver-ash eclipse mist (`peak alpha ~217`, additive energy `~30.5`, `m_MipMap=False`, `m_IsReadable=False`).
-      4. `Lightbeam` (`14232fbb24ca11946a528f6f2240b43c:1` + `6e188b42285c4254cbf091ff72b5bb61:1`):
+      5. `Lightbeam` (`14232fbb24ca11946a528f6f2240b43c:1` + `6e188b42285c4254cbf091ff72b5bb61:1`):
          preserves `sa4:17` shader binding and synthesizes a horizontal (`U`-axis, `m_StretchParticles=3`)
          left-to-right attenuating clean warm-white (`#F8F6F1 -> #FFFDF8`, `R >= G >= B`, `peak alpha ~242`)
          `64x64 RGBA32` shaft (`m_MipMap=False`, `m_IsReadable=False`) so both P1 white-gold and P2 crimson
          `LinkerVillageCatchColors` vertex colors multiply at full saturation without grey choking.
-      5. `PathSwitcher` Junction Arrows (`Map 1–35` & `Map 32` `22` junctions — `>= 10:1` WCAG contrast):
+      6. `PathSwitcher` Junction Arrows (`Map 1–35` & `Map 32` `22` junctions — `>= 10:1` WCAG contrast):
          - `SwitcherSpriteValue:3` & `SwitcherSpriteMinimapValue:3` -> `#5A6270` (`a=0.58`) cold ash-steel
          - `SwitcherSpriteValueChecked:3` & `SwitcherSpriteMinimapValueChecked:3` -> `#FFF9E0` (`a=0.96`)
            incandescent white-gold (`0%` neon green, preserving exact `m_Script` PIDs `253` & `452`)
@@ -53,6 +66,7 @@ from typing import Any, Final
 
 import numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+import texture2ddecoder
 import UnityPy
 from UnityPy.enums import TextureFormat
 from UnityPy.helpers.TypeTreeGenerator import TypeTreeGenerator
@@ -71,6 +85,21 @@ DEFAULT_APK: Final[Path] = REPO_ROOT / "FirstWoodWar_2.4_phone.apk"
 UNITY_VERSION: Final[str] = "4.3.3f1"
 
 # Container & Asset Identifiers
+LOADING_SCENE_STREAM: Final[str] = "level3"
+LOADING_MB_COUNT: Final[int] = 68
+LOADING_GOLD_MB_TARGETS: Final[tuple[tuple[int, int, str, str], ...]] = (
+    (128, 9, "LoaderBack", "waitingProgress"),
+    (150, 34, "Foreground", "xp_color"),
+    (156, 36, "Loader", "waitingProgress"),
+)
+ECLIPSE_GOLD_RGBA_F: Final[tuple[float, float, float, float]] = (1.0, 0.8313726, 0.4392157, 1.0)  # #FFD470
+
+SA0_CONTAINER: Final[str] = "sharedassets0.assets"
+SA0_ICON_TEX_PID: Final[int] = 2
+SA0_ICON_TEX_NAME: Final[str] = "500x500"
+SA0_ICON_SIZE: Final[int] = 512
+SA0_ICON_ETC1_BYTES: Final[int] = 131072
+
 MENU_SCENE_STREAM: Final[str] = "level6"
 MENU_RENDER_SETTINGS_PID: Final[int] = 2068
 MENU_FX_CAMERA_PID: Final[int] = 1948
@@ -349,7 +378,7 @@ def _write_rgba32_tex2d_typetree(
 
 
 # =============================================================================
-# 2. Procedural Texture Generators (`MenuFog` `sa4:15`, `Lightbeam`, `Arrow2`)
+# 2. Procedural Texture Generators (`MenuFog` `sa4:15`, `Lightbeam`, `Arrow2`, `sa0:2`)
 # =============================================================================
 
 def synthesize_menufog_smoke_rgba32(size: int = 32) -> np.ndarray:
@@ -523,9 +552,277 @@ def synthesize_arrow2_pma_patch(vanilla_arrow2_rgba: np.ndarray) -> np.ndarray:
     return out
 
 
+def _smoothstep_f32(edge0: float, edge1: float, x: np.ndarray) -> np.ndarray:
+    t = np.clip((x - edge0) / max(1e-6, edge1 - edge0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def decode_vanilla_sa0_500x500_topdown_rgb(vanilla: Any = None) -> np.ndarray:
+    """Decode vanilla `APK:sharedassets0.assets:2` (`500x500` `512x512` `ATC_RGB4`) via
+    `texture2ddecoder.decode_atc_rgb4` into a contiguous top-down `(512, 512, 3)` `uint8` RGB array.
+    """
+    van_sa0_bytes = _read_vanilla_bytes(vanilla, "APK", SA0_CONTAINER)
+    sf_van = list(UnityPy.load(van_sa0_bytes).files.values())[0]
+    tt = sf_van.objects[SA0_ICON_TEX_PID].read_typetree()
+    w = int(tt["m_Width"])
+    h = int(tt["m_Height"])
+    fmt = int(tt["m_TextureFormat"])
+    assert (w, h) == (SA0_ICON_SIZE, SA0_ICON_SIZE) and fmt == ecs.TEXFMT_ATC_RGB4, (
+        f"Unexpected vanilla sa0:2 metadata: {w}x{h} fmt={fmt}"
+    )
+    raw = bytes(tt["image data"])
+    need = (w // 4) * (h // 4) * 8
+    dec_bgra = np.frombuffer(texture2ddecoder.decode_atc_rgb4(raw[:need], w, h), dtype=np.uint8).reshape(h, w, 4)
+    return np.ascontiguousarray(dec_bgra[::-1, :, [2, 1, 0]])
+
+
+def synthesize_sa0_500x500_eclipse_rgb(vanilla_rgb_u8: np.ndarray) -> np.ndarray:
+    """Transform `APK:sharedassets0.assets:2` (`500x500`, `512x512`) split tree-golem emblem:
+      - Wood body & concentric mechanical rings -> rich *Shou Sugi Ban* charred carbon wood (`#0D0E11 -> #242120`),
+      - Left half (`x < 256`) eye/fissure/rim glow -> **Player 1 White-Gold (`#FFFCE8 -> #FFD470`)**,
+      - Right half (`x >= 256`) blue/cyan eye/fissure/rim glow -> **Player 2 Crimson Magma (`#FF1A24 -> #9E0B14`)**,
+      - Strict `B <= G` warm-channel clamping so `ETC_RGB4` (`etcpak.compress_to_etc1` RGBA) round-trips
+        with `0.000%` purple/magenta, `0.000%` cyan/neon-green, and `0` `B > G` pixels.
+    """
+    src = np.asarray(vanilla_rgb_u8, dtype=np.uint8)
+    if src.shape != (SA0_ICON_SIZE, SA0_ICON_SIZE, 3):
+        raise ValueError(f"Expected (512, 512, 3) RGB uint8 array for sa0:2, got {src.shape}")
+
+    h, w = src.shape[:2]
+    rf = src[..., 0].astype(np.float32) / 255.0
+    gf = src[..., 1].astype(np.float32) / 255.0
+    bf = src[..., 2].astype(np.float32) / 255.0
+    lum = 0.299 * rf + 0.587 * gf + 0.114 * bf
+    mx = np.maximum(np.maximum(rf, gf), bf)
+    mn = np.minimum(np.minimum(rf, gf), bf)
+    chroma = mx - mn
+    sat = np.where(mx > 1e-5, chroma / np.maximum(mx, 1e-5), 0.0)
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    rr = np.sqrt((xx - 255.5) ** 2 + (yy - 255.5) ** 2)
+    left_mask = xx < 256.0
+    right_mask = ~left_mask
+
+    # 1. Shou Sugi Ban charred carbon wood (`#0D0E11 -> #242120`, warm-safe) + seamless radial outer vignette
+    outer_ring_w = _smoothstep_f32(132.0, 148.0, rr)
+    lum_inner_norm = _smoothstep_f32(0.04, 0.84, lum)
+    lum_outer_norm = _smoothstep_f32(0.016, 0.25, lum)
+    wood_base_t = (1.0 - outer_ring_w) * lum_inner_norm + outer_ring_w * lum_outer_norm
+
+    hi_freq = lum - gaussian_filter(lum, sigma=2.2)
+    wood_t = np.clip(wood_base_t + hi_freq * 1.40, 0.0, 1.0)
+
+    radial_fade = 1.0 - _smoothstep_f32(220.0, 248.0, rr)
+    bg_fade = _smoothstep_f32(0.006, 0.036, lum) * radial_fade
+
+    wood_r = bg_fade * (13.0 + (36.0 - 13.0) * wood_t + 4.0 * (wood_t ** 2.6))
+    wood_g = bg_fade * (14.0 + (33.0 - 14.0) * wood_t + 4.0 * (wood_t ** 2.6))
+    wood_b = bg_fade * (11.0 + (29.0 - 11.0) * wood_t + 3.0 * (wood_t ** 2.6))
+
+    # 2. Left Half (`x < 256`): Player 1 White-Gold (`#FFFCE8 -> #FFD470`)
+    left_flame_plasma = np.where(
+        left_mask,
+        _smoothstep_f32(0.40, 0.70, rf - bf) * _smoothstep_f32(0.60, 0.84, sat) * _smoothstep_f32(0.28, 0.60, lum),
+        0.0,
+    )
+    left_rim_glow = np.where(
+        left_mask,
+        _smoothstep_f32(124.0, 136.0, rr) * _smoothstep_f32(0.10, 0.36, rf - gf) * _smoothstep_f32(0.08, 0.30, rf),
+        0.0,
+    )
+    left_socket_env = np.clip(gaussian_filter(left_flame_plasma, sigma=13.5) * 6.5, 0.0, 1.0)
+    left_eye_core = np.where(
+        left_mask,
+        left_socket_env * _smoothstep_f32(0.62, 0.82, lum) * _smoothstep_f32(0.84, 0.96, rf),
+        0.0,
+    )
+    left_bounce = np.where(
+        left_mask,
+        0.52 * _smoothstep_f32(0.26, 0.54, rf - bf) * _smoothstep_f32(0.44, 0.72, sat) * _smoothstep_f32(0.16, 0.52, lum),
+        0.0,
+    )
+    left_glow = np.clip(
+        np.maximum(np.maximum(left_flame_plasma, left_rim_glow), np.maximum(left_eye_core, left_bounce)),
+        0.0,
+        1.0,
+    )
+
+    p1_energy = np.clip(np.maximum(lum, rf * 0.78), 0.0, 1.0)
+    p1_dark_t = _smoothstep_f32(0.08, 0.36, p1_energy)
+    p1_mid_t = _smoothstep_f32(0.32, 0.72, p1_energy)
+    p1_core_t = _smoothstep_f32(0.72, 0.92, lum) * left_socket_env
+
+    p1_r = 110.0 + (217.0 - 110.0) * p1_dark_t + (255.0 - 217.0) * p1_mid_t
+    p1_g = 68.0 + (146.0 - 68.0) * p1_dark_t + (212.0 - 146.0) * p1_mid_t + (252.0 - 212.0) * p1_core_t
+    p1_b = 18.0 + (38.0 - 18.0) * p1_dark_t + (112.0 - 38.0) * p1_mid_t + (228.0 - 112.0) * p1_core_t
+
+    # 3. Right Half (`x >= 256`): Player 2 Crimson Magma (`#FF1A24 -> #9E0B14`, `B <= G` clamped `%0` purple!)
+    blue_excess = np.maximum(bf - rf, (bf - gf) * 1.15)
+    right_flame_plasma = np.where(
+        right_mask,
+        _smoothstep_f32(0.12, 0.44, blue_excess) * _smoothstep_f32(0.14, 0.38, bf),
+        0.0,
+    )
+    right_socket_env = np.clip(gaussian_filter(right_flame_plasma, sigma=11.5) * 5.5, 0.0, 1.0)
+    right_eye_core = np.where(
+        right_mask,
+        right_socket_env * _smoothstep_f32(0.55, 0.78, lum) * _smoothstep_f32(0.78, 0.94, bf),
+        0.0,
+    )
+    right_bounce = np.where(
+        right_mask,
+        0.46
+        * _smoothstep_f32(0.03, 0.18, blue_excess)
+        * _smoothstep_f32(0.12, 0.40, bf)
+        * _smoothstep_f32(0.10, 0.42, np.maximum(lum, bf)),
+        0.0,
+    )
+    right_glow = np.clip(np.maximum(right_flame_plasma, np.maximum(right_eye_core, right_bounce)), 0.0, 1.0)
+
+    p2_energy = np.clip(np.maximum(lum, bf * 0.90), 0.0, 1.0)
+    p2_dark_t = _smoothstep_f32(0.08, 0.34, p2_energy)
+    p2_mid_t = _smoothstep_f32(0.30, 0.68, p2_energy)
+    p2_core_t = _smoothstep_f32(0.74, 0.94, lum) * right_socket_env
+
+    p2_r = 96.0 + (158.0 - 96.0) * p2_dark_t + (255.0 - 158.0) * p2_mid_t
+    p2_g = 9.0 + (14.0 - 9.0) * p2_dark_t + (26.0 - 14.0) * p2_mid_t + (64.0 - 26.0) * p2_core_t
+    p2_b = 6.0 + (10.0 - 6.0) * p2_dark_t + (20.0 - 10.0) * p2_mid_t + (38.0 - 20.0) * p2_core_t
+
+    out_r = wood_r * (1.0 - left_glow) + p1_r * left_glow
+    out_g = wood_g * (1.0 - left_glow) + p1_g * left_glow
+    out_b = wood_b * (1.0 - left_glow) + p1_b * left_glow
+
+    out_r = out_r * (1.0 - right_glow) + p2_r * right_glow
+    out_g = out_g * (1.0 - right_glow) + p2_g * right_glow
+    out_b = out_b * (1.0 - right_glow) + p2_b * right_glow
+
+    rgb_pre = np.stack([
+        np.clip(np.round(out_r), 0, 255).astype(np.uint8),
+        np.clip(np.round(out_g), 0, 255).astype(np.uint8),
+        np.clip(np.round(out_b), 0, 255).astype(np.uint8),
+    ], axis=-1)
+
+    rgb_clamped = ecs.clamp_charcoal_warm_rgb(rgb_pre)
+    rgb_clamped[..., 2] = np.minimum(
+        rgb_clamped[..., 2],
+        np.maximum(0, rgb_clamped[..., 1].astype(np.int32) - 3),
+    ).astype(np.uint8)
+    return rgb_clamped
+
+
+def _measure_green_and_blue_hsv_ratios(rgb_u8: np.ndarray) -> dict[str, float]:
+    """Measure residual green/neon-lime (`65..175°`) and cool-blue (`195..260°`) HSV ratios on `uint8` RGB."""
+    rgb = np.asarray(rgb_u8, dtype=np.uint8)[..., :3].astype(np.float32) / 255.0
+    maxc = rgb.max(axis=-1)
+    minc = rgb.min(axis=-1)
+    diff = maxc - minc
+    sat = np.where(maxc > 1e-5, diff / np.maximum(maxc, 1e-5), 0.0)
+    hue = np.zeros_like(maxc)
+    mask = diff > 1e-5
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    rmask = mask & (maxc == r)
+    gmask = mask & (maxc == g) & ~rmask
+    bmask = mask & ~rmask & ~gmask
+    hue[rmask] = ((g[rmask] - b[rmask]) / diff[rmask]) % 6.0
+    hue[gmask] = ((b[gmask] - r[gmask]) / diff[gmask]) + 2.0
+    hue[bmask] = ((r[bmask] - g[bmask]) / diff[bmask]) + 4.0
+    hue_deg = hue * 60.0
+
+    vis = maxc > 0.15
+    n_vis = max(1, int(vis.sum()))
+    green_ratio = float((vis & (hue_deg >= 65.0) & (hue_deg < 175.0) & (sat > 0.20)).sum()) / n_vis
+    blue_ratio = float((vis & (hue_deg > 195.0) & (hue_deg < 260.0) & (sat > 0.20)).sum()) / n_vis
+    return {
+        "green_neon_ratio": round(green_ratio, 6),
+        "electric_blue_ratio": round(blue_ratio, 6),
+    }
+
+
 # =============================================================================
-# 3. `level6` (`menu.unity`) ParticleSystem Forbidden-Tint Sanitizer
+# 3. `level6` (`menu.unity`) & `level3` (`main.unity`) ParticleSystem Helpers
 # =============================================================================
+
+def _pack_u32_preserving_alpha(orig_u32: int, r: int, g: int, b: int) -> int:
+    """Pack Unity `ColorRGBA` `uint32` (`0xAABBGGRR` = `r | (g << 8) | (b << 16) | (a << 24)`),
+    preserving the exact original alpha byte `a = (orig_u32 >> 24) & 0xFF`.
+    """
+    a = (int(orig_u32) >> 24) & 0xFF
+    return (a << 24) | ((int(b) & 0xFF) << 16) | ((int(g) & 0xFF) << 8) | (int(r) & 0xFF)
+
+
+def _unpack_u32_rgba(u32: int) -> tuple[int, int, int, int]:
+    v = int(u32) & 0xFFFFFFFF
+    return (v & 0xFF, (v >> 8) & 0xFF, (v >> 16) & 0xFF, (v >> 24) & 0xFF)
+
+
+def _lerp_rgb_u8(c0: tuple[int, int, int], c1: tuple[int, int, int], t: float) -> tuple[int, int, int]:
+    tc = max(0.0, min(1.0, float(t)))
+    return (
+        int(round(c0[0] + (c1[0] - c0[0]) * tc)),
+        int(round(c0[1] + (c1[1] - c0[1]) * tc)),
+        int(round(c0[2] + (c1[2] - c0[2]) * tc)),
+    )
+
+
+def _apply_ps_two_stop_ramp(
+    ps_tt: dict[str, Any],
+    van_ps_tt: dict[str, Any],
+    *,
+    start_max_rgb: tuple[int, int, int],
+    start_min_rgb: tuple[int, int, int],
+    grad_c0_rgb: tuple[int, int, int],
+    grad_c1_rgb: tuple[int, int, int],
+) -> None:
+    """Apply a clean 2-stop color ramp `(grad_c0_rgb -> grad_c1_rgb)` across `InitialModule.startColor`
+    and `ColorModule.gradient` while strictly preserving vanilla alpha bytes (`a` & `key0..7` upper bytes),
+    `atime0..7`, `ctime0..7`, `m_NumAlphaKeys`, and `m_NumColorKeys`.
+    """
+    sc = ps_tt["InitialModule"]["startColor"]
+    van_sc = van_ps_tt["InitialModule"]["startColor"]
+    sc["maxColor"]["rgba"] = _pack_u32_preserving_alpha(van_sc["maxColor"]["rgba"], *start_max_rgb)
+    sc["minColor"]["rgba"] = _pack_u32_preserving_alpha(van_sc["minColor"]["rgba"], *start_min_rgb)
+
+    for gkey in ("maxGradient", "minGradient"):
+        grad = sc[gkey]
+        van_grad = van_sc[gkey]
+        num_c = int(van_grad.get("m_NumColorKeys", 0))
+        grad["m_NumColorKeys"] = num_c
+        grad["m_NumAlphaKeys"] = int(van_grad.get("m_NumAlphaKeys", 0))
+        for idx in range(8):
+            grad[f"ctime{idx}"] = int(van_grad[f"ctime{idx}"])
+            grad[f"atime{idx}"] = int(van_grad[f"atime{idx}"])
+            orig_k = int(van_grad[f"key{idx}"]["rgba"])
+            if idx < num_c:
+                t_norm = float(van_grad[f"ctime{idx}"]) / 65535.0 if num_c > 1 else 0.0
+                rgb_k = _lerp_rgb_u8(grad_c0_rgb, grad_c1_rgb, t_norm)
+                grad[f"key{idx}"]["rgba"] = _pack_u32_preserving_alpha(orig_k, *rgb_k)
+            else:
+                grad[f"key{idx}"]["rgba"] = orig_k
+
+    cm = ps_tt.get("ColorModule", {})
+    van_cm = van_ps_tt.get("ColorModule", {})
+    if cm.get("enabled"):
+        cgrad = cm["gradient"]
+        van_cgrad = van_cm["gradient"]
+        cgrad["maxColor"]["rgba"] = _pack_u32_preserving_alpha(van_cgrad["maxColor"]["rgba"], *grad_c0_rgb)
+        cgrad["minColor"]["rgba"] = _pack_u32_preserving_alpha(van_cgrad["minColor"]["rgba"], *grad_c1_rgb)
+        for gkey in ("maxGradient", "minGradient"):
+            grad = cgrad[gkey]
+            van_grad = van_cgrad[gkey]
+            num_c = int(van_grad.get("m_NumColorKeys", 0))
+            grad["m_NumColorKeys"] = num_c
+            grad["m_NumAlphaKeys"] = int(van_grad.get("m_NumAlphaKeys", 0))
+            for idx in range(8):
+                grad[f"ctime{idx}"] = int(van_grad[f"ctime{idx}"])
+                grad[f"atime{idx}"] = int(van_grad[f"atime{idx}"])
+                orig_k = int(van_grad[f"key{idx}"]["rgba"])
+                if idx < num_c:
+                    t_norm = float(van_grad[f"ctime{idx}"]) / 65535.0 if num_c > 1 else 0.0
+                    rgb_k = _lerp_rgb_u8(grad_c0_rgb, grad_c1_rgb, t_norm)
+                    grad[f"key{idx}"]["rgba"] = _pack_u32_preserving_alpha(orig_k, *rgb_k)
+                else:
+                    grad[f"key{idx}"]["rgba"] = orig_k
+
 
 def _sanitize_u32_particle_color(rgba_u32: int, prefer_gold: bool = False) -> tuple[int, bool]:
     """Sanitize a packed Unity `Color32` (`0xAABBGGRR`) if and only if its RGB hue falls in
@@ -632,20 +929,408 @@ def _sanitize_level6_particle_systems(sf6: Any) -> int:
 
 
 # =============================================================================
-# 4. Primary Wave 2 Application Entrypoint
+# 3B. `OBB:level3` (`main.unity`) & `APK:sharedassets0.assets:2` (`500x500`) Eclipse Specialist
+# =============================================================================
+
+def apply_level3_and_sa0_loading_screen_eclipse(
+    obb_dir: Path,
+    apk_dir: Path,
+    vanilla: Any = None,
+) -> dict[str, Any]:
+    """Eliminate electric-blue (`#003EFF`) right eye and neon-lime/cyan (`#ADFF00` / `#00B4FF`)
+    loading bar palette leaks on `OBB:level3` (`main.unity` / `StaticLoader`) and
+    `APK:sharedassets0.assets:2` (`500x500` `512x512` split tree-golem emblem):
+      1. `OBB:level3` (`main.unity`):
+         - `PS:113` (`GO=46 'FireBlue'` — Right Eye / P2) -> Crimson Magma (`#FF1A24 -> #9E0B14`)
+         - `PS:111` (`GO=16 'FireRed'` — Left Eye / P1) -> White-Gold / Amber (`#FFFCE8 -> #FFD470`, preserving original alpha)
+         - `PS:112` (`GO=25 'End'` — Bar Tip Spark) -> Eclipse Gold (`#FFD470 -> #D99226`)
+         - `PS:114` (`GO=48 'Back'` — Bar Lower Halo) -> White-Gold -> Eclipse Gold (`#FFFCE8 -> #FFD470`)
+         - `MB:128` (`LoaderBack`), `MB:156` (`Loader`), `MB:150` (`Foreground`) -> Eclipse Gold `#FFD470`
+           via normalized `AssetRipper` `u4_filled_nodes`, asserting `raw_after[:20] == raw_before[:20]`
+           across all `68` `MonoBehaviour` objects (`0` `m_Script` drift!).
+      2. `APK:sharedassets0.assets:2` (`m_Name = '500x500'`, `512x512`):
+         - Decodes vanilla `ATC_RGB4` via `texture2ddecoder.decode_atc_rgb4`, converts wood to Shou Sugi Ban
+           charred carbon (`#0D0E11 -> #242120`), left glow (`x < 256`) to P1 White-Gold (`#FFFCE8 -> #FFD470`),
+           and right glow (`x >= 256`) to P2 Crimson Magma (`#FF1A24 -> #9E0B14`, `B <= G` clamped),
+         - Encodes via `ecs.encode_etc1_topdown` (`RGBA` -> `ETC_RGB4`, `fmt=34`, `m_MipMap=False`,
+           `m_ImageCount=1`, `m_IsReadable=False`, `131,072 B`), keeping `sa0:1` (`PreloadData`) and all
+           `715` `MonoScript`s (`sa0:3..717`) 100% byte-for-byte untouched!
+    """
+    obb_data = _resolve_data_dir(obb_dir)
+    apk_data = _resolve_data_dir(apk_dir)
+    obb_data.mkdir(parents=True, exist_ok=True)
+    apk_data.mkdir(parents=True, exist_ok=True)
+    if vanilla is None:
+        vanilla = VanillaArchiveReader()
+
+    # -------------------------------------------------------------------------
+    # Part 1: `OBB:level3` (`main.unity`) ParticleSystem & UIFilledSprite Calibration
+    # -------------------------------------------------------------------------
+    l3_path = obb_data / LOADING_SCENE_STREAM
+    van_l3_bytes = _read_vanilla_bytes(vanilla, "OBB", LOADING_SCENE_STREAM)
+    live_l3_bytes = l3_path.read_bytes() if l3_path.is_file() else van_l3_bytes
+
+    sf_l3 = list(UnityPy.load(live_l3_bytes).files.values())[0]
+    sf_l3_van = list(UnityPy.load(van_l3_bytes).files.values())[0]
+
+    mb_raw_before: dict[int, bytes] = {
+        pid: bytes(obj.get_raw_data())
+        for pid, obj in sf_l3.objects.items()
+        if obj.type.name == "MonoBehaviour"
+    }
+    mb_raw_van: dict[int, bytes] = {
+        pid: bytes(obj.get_raw_data())
+        for pid, obj in sf_l3_van.objects.items()
+        if obj.type.name == "MonoBehaviour"
+    }
+    assert len(mb_raw_before) == LOADING_MB_COUNT and len(mb_raw_van) == LOADING_MB_COUNT, (
+        f"level3 expected {LOADING_MB_COUNT} MonoBehaviours, got live={len(mb_raw_before)} van={len(mb_raw_van)}"
+    )
+
+    # ParticleSystem palette specs:
+    # (ps_pid, expected_go_pid, expected_go_name, start_max_rgb, start_min_rgb, grad_c0_rgb, grad_c1_rgb)
+    ps_specs: tuple[
+        tuple[int, int, str, tuple[int, int, int], tuple[int, int, int], tuple[int, int, int], tuple[int, int, int]],
+        ...,
+    ] = (
+        # PS:111 (GO=16 'FireRed' — Left Eye / P1): White-Gold -> Solar Gold (#FFFCE8 -> #FFD470, preserving original alpha!)
+        (111, 16, "FireRed", (255, 212, 112), (255, 252, 232), (255, 252, 232), (255, 212, 112)),
+        # PS:112 (GO=25 'End' — Loading Bar Spark Tip): Eclipse Gold (#FFD470 -> #D99226)
+        (112, 25, "End", (255, 212, 112), (217, 146, 38), (255, 212, 112), (217, 146, 38)),
+        # PS:113 (GO=46 'FireBlue' — Right Eye / P2): Crimson Magma (#FF1A24 -> #9E0B14)
+        (113, 46, "FireBlue", (255, 26, 36), (158, 11, 20), (255, 26, 36), (158, 11, 20)),
+        # PS:114 (GO=48 'Back' — Loading Bar Lower Halo): White-Gold -> Eclipse Gold (#FFFCE8 -> #FFD470)
+        (114, 48, "Back", (255, 252, 232), (255, 212, 112), (255, 252, 232), (255, 212, 112)),
+    )
+
+    l3_go_names = {
+        pid: obj.read_typetree().get("m_Name", "")
+        for pid, obj in sf_l3.objects.items()
+        if obj.type.name == "GameObject"
+    }
+
+    patched_ps_report: dict[str, Any] = {}
+    for ps_pid, exp_go_pid, exp_go_name, s_max, s_min, g_c0, g_c1 in ps_specs:
+        ps_obj = sf_l3.objects[ps_pid]
+        assert ps_obj.type.name == "ParticleSystem" and int(ps_obj.class_id) == 198, (
+            f"level3 PID={ps_pid} is not ParticleSystem (class_id={ps_obj.class_id})"
+        )
+        ps_tt = ps_obj.read_typetree()
+        van_ps_tt = sf_l3_van.objects[ps_pid].read_typetree()
+        go_pid = int(ps_tt["m_GameObject"]["m_PathID"])
+        assert go_pid == exp_go_pid and l3_go_names.get(go_pid) == exp_go_name, (
+            f"level3 PS:{ps_pid} unexpected GO={go_pid} ({l3_go_names.get(go_pid)!r}), expected {exp_go_pid} ({exp_go_name!r})"
+        )
+        _apply_ps_two_stop_ramp(
+            ps_tt,
+            van_ps_tt,
+            start_max_rgb=s_max,
+            start_min_rgb=s_min,
+            grad_c0_rgb=g_c0,
+            grad_c1_rgb=g_c1,
+        )
+        ps_obj.save_typetree(ps_tt)
+        patched_ps_report[f"PS:{ps_pid}_{exp_go_name}"] = {
+            "start_max_rgba": list(_unpack_u32_rgba(ps_tt["InitialModule"]["startColor"]["maxColor"]["rgba"])),
+            "grad_key0_rgba": list(_unpack_u32_rgba(ps_tt["ColorModule"]["gradient"]["maxGradient"]["key0"]["rgba"])),
+            "grad_key1_rgba": list(_unpack_u32_rgba(ps_tt["ColorModule"]["gradient"]["maxGradient"]["key1"]["rgba"])),
+        }
+
+    # Patch neon-lime `waitingProgress` rings (`MB:128`, `MB:156`) and `xp_color` bar (`MB:150`)
+    up_filled_nodes, u4_filled_nodes = _build_unity4_firstpass_nodes(DEFAULT_APK)
+    patched_mb_report: dict[str, Any] = {}
+    for mb_pid, exp_go_pid, exp_go_name, exp_sprite in LOADING_GOLD_MB_TARGETS:
+        mb_obj = sf_l3.objects[mb_pid]
+        tt_up = mb_obj.read_typetree(up_filled_nodes)
+        assert int(tt_up["m_GameObject"]["m_PathID"]) == exp_go_pid, f"MB:{mb_pid} unexpected GO"
+        assert l3_go_names.get(exp_go_pid) == exp_go_name, f"MB:{mb_pid} unexpected GO name"
+        assert tt_up.get("mSpriteName") == exp_sprite, f"MB:{mb_pid} unexpected sprite {tt_up.get('mSpriteName')!r}"
+
+        tt_u4 = mb_obj.read_typetree(u4_filled_nodes)
+        tt_u4["mColor"] = {
+            "r": float(ECLIPSE_GOLD_RGBA_F[0]),
+            "g": float(ECLIPSE_GOLD_RGBA_F[1]),
+            "b": float(ECLIPSE_GOLD_RGBA_F[2]),
+            "a": float(ECLIPSE_GOLD_RGBA_F[3]),
+        }
+        mb_obj.save_typetree(tt_u4, u4_filled_nodes)
+        after_mb_rb = bytes(mb_obj.data)
+        van_mb_rb = mb_raw_van[mb_pid]
+        assert len(after_mb_rb) == len(van_mb_rb), f"MB:{mb_pid} length drifted: {len(after_mb_rb)} != {len(van_mb_rb)}"
+        assert after_mb_rb[:40] == van_mb_rb[:40] and after_mb_rb[56:] == van_mb_rb[56:], (
+            f"MB:{mb_pid} mutated bytes outside mColor [40:56]!"
+        )
+        patched_mb_report[f"MB:{mb_pid}_{exp_go_name}"] = {
+            "sprite": exp_sprite,
+            "mColor": list(ECLIPSE_GOLD_RGBA_F),
+        }
+
+    saved_l3_bytes = sf_l3.save()
+    l3_path.write_bytes(saved_l3_bytes)
+
+    # Immediate post-save assertion on ALL 68 MonoBehaviours in `level3` (`0` `m_Script` drift!)
+    sf_l3_re = list(UnityPy.load(l3_path.read_bytes()).files.values())[0]
+    gold_mb_pid_set = {t[0] for t in LOADING_GOLD_MB_TARGETS}
+    checked_mb_68 = 0
+    for pid, van_rb in sorted(mb_raw_van.items()):
+        re_rb = bytes(sf_l3_re.objects[pid].get_raw_data())
+        bef_rb = mb_raw_before[pid]
+        assert re_rb[:20] == bef_rb[:20] == van_rb[:20], (
+            f"KİLİT-4 FAIL: level3 MB:{pid} m_GameObject/m_Enabled/m_Script header raw[:20] drifted!"
+        )
+        if pid in gold_mb_pid_set:
+            assert re_rb[:40] == van_rb[:40] and re_rb[56:] == van_rb[56:], (
+                f"level3 MB:{pid} non-mColor payload drifted!"
+            )
+        else:
+            assert re_rb == van_rb, f"level3 non-target MB:{pid} drifted!"
+        checked_mb_68 += 1
+    assert checked_mb_68 == LOADING_MB_COUNT, f"Expected {LOADING_MB_COUNT} MonoBehaviours verified, got {checked_mb_68}"
+
+    # -------------------------------------------------------------------------
+    # Part 2: `APK:sharedassets0.assets:2` (`500x500` `512x512` `ETC_RGB4`) Calibration
+    # -------------------------------------------------------------------------
+    sa0_path = apk_data / SA0_CONTAINER
+    van_sa0_bytes = _read_vanilla_bytes(vanilla, "APK", SA0_CONTAINER)
+    live_sa0_bytes = sa0_path.read_bytes() if sa0_path.is_file() else van_sa0_bytes
+
+    sf_sa0 = list(UnityPy.load(live_sa0_bytes).files.values())[0]
+    sf_sa0_van = list(UnityPy.load(van_sa0_bytes).files.values())[0]
+
+    van_rgb_512 = decode_vanilla_sa0_500x500_topdown_rgb(vanilla)
+    eclipse_rgb_512 = synthesize_sa0_500x500_eclipse_rgb(van_rgb_512)
+    etc_payload = ecs.encode_etc1_topdown(eclipse_rgb_512)
+    assert len(etc_payload) == SA0_ICON_ETC1_BYTES, (
+        f"sa0:2 ETC_RGB4 payload length {len(etc_payload)} != {SA0_ICON_ETC1_BYTES}"
+    )
+
+    tex2_obj = sf_sa0.objects[SA0_ICON_TEX_PID]
+    tt_sa0_2 = tex2_obj.read_typetree()
+    assert tt_sa0_2.get("m_Name") == SA0_ICON_TEX_NAME, f"Unexpected sa0:2 m_Name={tt_sa0_2.get('m_Name')!r}"
+    tt_sa0_2["m_Name"] = SA0_ICON_TEX_NAME
+    tt_sa0_2["m_Width"] = SA0_ICON_SIZE
+    tt_sa0_2["m_Height"] = SA0_ICON_SIZE
+    tt_sa0_2["m_TextureFormat"] = int(ecs.TEXFMT_ETC_RGB4)  # 34
+    tt_sa0_2["m_MipMap"] = False
+    if "m_MipCount" in tt_sa0_2:
+        tt_sa0_2["m_MipCount"] = 1
+    tt_sa0_2["m_ImageCount"] = 1
+    tt_sa0_2["m_IsReadable"] = False
+    tt_sa0_2["m_CompleteImageSize"] = len(etc_payload)
+    tt_sa0_2["image data"] = etc_payload
+    tex2_obj.save_typetree(tt_sa0_2)
+
+    sa0_path.write_bytes(sf_sa0.save())
+
+    # Immediate post-save verification of `sharedassets0.assets` & back-decoded `sa0:2`
+    ver_ls = verify_level3_and_sa0_loading_screen_eclipse(obb_data, apk_data, vanilla)
+    return {
+        "level3_stream": LOADING_SCENE_STREAM,
+        "level3_particle_systems": patched_ps_report,
+        "level3_ui_filled_sprites": patched_mb_report,
+        "level3_monobehaviours_0_script_drift": checked_mb_68,
+        "sa0_icon": {
+            "container": SA0_CONTAINER,
+            "path_id": SA0_ICON_TEX_PID,
+            "name": SA0_ICON_TEX_NAME,
+            "dimensions": [SA0_ICON_SIZE, SA0_ICON_SIZE],
+            "texture_format": int(ecs.TEXFMT_ETC_RGB4),
+            "payload_bytes": len(etc_payload),
+        },
+        "verification": ver_ls,
+    }
+
+
+def verify_level3_and_sa0_loading_screen_eclipse(
+    obb_dir: Path,
+    apk_dir: Path,
+    vanilla: Any = None,
+) -> dict[str, Any]:
+    """Independently verify `OBB:level3` (`main.unity` `ParticleSystem`s + `68` `MonoBehaviour`s
+    with `0` `m_Script` drift + `48` `Transform`s with `0` coordinate drift) and
+    `APK:sharedassets0.assets:2` (`500x500` `512x512` `ETC_RGB4` back-decoded HSV & `716` untouched objects).
+    """
+    obb_data = _resolve_data_dir(obb_dir)
+    apk_data = _resolve_data_dir(apk_dir)
+    if vanilla is None:
+        vanilla = VanillaArchiveReader()
+
+    l3_path = obb_data / LOADING_SCENE_STREAM
+    sa0_path = apk_data / SA0_CONTAINER
+    assert l3_path.is_file(), f"Missing calibrated loading scene: {l3_path}"
+    assert sa0_path.is_file(), f"Missing calibrated APK sharedassets0.assets: {sa0_path}"
+
+    sf_l3 = list(UnityPy.load(l3_path.read_bytes()).files.values())[0]
+    sf_l3_van = list(UnityPy.load(_read_vanilla_bytes(vanilla, "OBB", LOADING_SCENE_STREAM)).files.values())[0]
+    assert set(sf_l3.objects.keys()) == set(sf_l3_van.objects.keys()), "level3 PathID set changed!"
+
+    # 1. Verify all 48 Transforms & 68 MonoBehaviours in `level3`
+    l3_transforms_checked = 0
+    l3_mb_checked = 0
+    gold_mb_pid_set = {t[0] for t in LOADING_GOLD_MB_TARGETS}
+    up_filled_nodes, _ = _build_unity4_firstpass_nodes(DEFAULT_APK)
+
+    for pid, v_obj in sorted(sf_l3_van.objects.items()):
+        l_obj = sf_l3.objects[pid]
+        tname = v_obj.type.name
+        v_rb = bytes(v_obj.get_raw_data())
+        l_rb = bytes(l_obj.get_raw_data())
+        if tname == "Transform":
+            assert l_rb == v_rb, f"level3 Transform PID={pid} mutated!"
+            l3_transforms_checked += 1
+        elif tname == "MonoBehaviour":
+            assert l_rb[:20] == v_rb[:20], (
+                f"KİLİT-4 FAIL: level3 MB:{pid} raw[:20] (m_GameObject/m_Enabled/m_Script) drifted!"
+            )
+            if pid in gold_mb_pid_set:
+                assert l_rb[:40] == v_rb[:40] and l_rb[56:] == v_rb[56:], (
+                    f"level3 MB:{pid} non-mColor bytes drifted!"
+                )
+                mc = l_obj.read_typetree(up_filled_nodes)["mColor"]
+                for ci, ck in enumerate(("r", "g", "b", "a")):
+                    assert abs(float(mc[ck]) - ECLIPSE_GOLD_RGBA_F[ci]) < 2e-4, (
+                        f"level3 MB:{pid} mColor[{ck}]={mc[ck]} != {ECLIPSE_GOLD_RGBA_F[ci]}"
+                    )
+            else:
+                assert l_rb == v_rb, f"level3 non-target MonoBehaviour PID={pid} mutated!"
+            l3_mb_checked += 1
+        elif tname != "ParticleSystem":
+            assert l_rb == v_rb, f"level3 unexpected mutation on {tname} PID={pid}!"
+
+    assert l3_mb_checked == LOADING_MB_COUNT, f"Expected {LOADING_MB_COUNT} MonoBehaviours in level3, got {l3_mb_checked}"
+    assert l3_transforms_checked == 48, f"Expected 48 Transforms in level3, got {l3_transforms_checked}"
+
+    # 2. Verify all 4 ParticleSystems (`PS:111..114`) in `level3` (0% forbidden HSV, exact vanilla alpha/times)
+    expected_ps_checks = {
+        111: ((255, 212, 112), (255, 252, 232), (255, 212, 112)),
+        112: ((255, 212, 112), (255, 212, 112), (217, 146, 38)),
+        113: ((255, 26, 36), (255, 26, 36), (158, 11, 20)),
+        114: ((255, 252, 232), (255, 252, 232), (255, 212, 112)),
+    }
+    for ps_pid, (exp_smax, exp_k0, exp_kend) in expected_ps_checks.items():
+        tt_ps = sf_l3.objects[ps_pid].read_typetree()
+        van_ps = sf_l3_van.objects[ps_pid].read_typetree()
+        sc = tt_ps["InitialModule"]["startColor"]
+        van_sc = van_ps["InitialModule"]["startColor"]
+        smax_rgba = _unpack_u32_rgba(sc["maxColor"]["rgba"])
+        van_smax_a = (int(van_sc["maxColor"]["rgba"]) >> 24) & 0xFF
+        assert smax_rgba[:3] == exp_smax and smax_rgba[3] == van_smax_a, (
+            f"level3 PS:{ps_pid} startColor.maxColor={smax_rgba} expected RGB={exp_smax} A={van_smax_a}"
+        )
+        assert _sanitize_u32_particle_color(int(sc["maxColor"]["rgba"]))[1] is False
+        assert _sanitize_u32_particle_color(int(sc["minColor"]["rgba"]))[1] is False
+
+        cgrad = tt_ps["ColorModule"]["gradient"]["maxGradient"]
+        van_cgrad = van_ps["ColorModule"]["gradient"]["maxGradient"]
+        num_c = int(cgrad["m_NumColorKeys"])
+        num_a = int(cgrad["m_NumAlphaKeys"])
+        assert num_c == int(van_cgrad["m_NumColorKeys"]) and num_a == int(van_cgrad["m_NumAlphaKeys"])
+        for idx in range(8):
+            assert int(cgrad[f"ctime{idx}"]) == int(van_cgrad[f"ctime{idx}"])
+            assert int(cgrad[f"atime{idx}"]) == int(van_cgrad[f"atime{idx}"])
+            ku = int(cgrad[f"key{idx}"]["rgba"])
+            vku = int(van_cgrad[f"key{idx}"]["rgba"])
+            assert ((ku >> 24) & 0xFF) == ((vku >> 24) & 0xFF), f"PS:{ps_pid} key{idx} alpha drifted!"
+            if idx < num_c:
+                assert _sanitize_u32_particle_color(ku)[1] is False, f"PS:{ps_pid} key{idx} has forbidden HSV!"
+
+        k0_rgb = _unpack_u32_rgba(cgrad["key0"]["rgba"])[:3]
+        kend_rgb = _unpack_u32_rgba(cgrad[f"key{num_c - 1}"]["rgba"])[:3]
+        assert k0_rgb == exp_k0 and kend_rgb == exp_kend, (
+            f"PS:{ps_pid} ColorModule gradient endpoints {k0_rgb}->{kend_rgb} != {exp_k0}->{exp_kend}"
+        )
+
+    # 3. Verify `APK:sharedassets0.assets:2` (`500x500` `512x512` `ETC_RGB4`) & 716 untouched sibling objects
+    sf_sa0 = list(UnityPy.load(sa0_path.read_bytes()).files.values())[0]
+    sf_sa0_van = list(UnityPy.load(_read_vanilla_bytes(vanilla, "APK", SA0_CONTAINER)).files.values())[0]
+    assert set(sf_sa0.objects.keys()) == set(sf_sa0_van.objects.keys()), "sharedassets0.assets PathID set changed!"
+
+    untouched_sa0_objects = 0
+    untouched_monoscripts = 0
+    for pid, v_obj in sorted(sf_sa0_van.objects.items()):
+        l_obj = sf_sa0.objects[pid]
+        assert l_obj.type == v_obj.type, f"sa0:{pid} type changed!"
+        if pid != SA0_ICON_TEX_PID:
+            assert bytes(l_obj.get_raw_data()) == bytes(v_obj.get_raw_data()), (
+                f"sharedassets0.assets:{pid} ({v_obj.type.name}) was modified!"
+            )
+            untouched_sa0_objects += 1
+            if v_obj.type.name == "MonoScript":
+                untouched_monoscripts += 1
+
+    assert untouched_sa0_objects == len(sf_sa0_van.objects) - 1 == 716, (
+        f"Expected 716 untouched objects in sharedassets0.assets, got {untouched_sa0_objects}"
+    )
+    assert untouched_monoscripts == 715, f"Expected 715 untouched MonoScripts in sa0, got {untouched_monoscripts}"
+
+    tt_sa0_2 = sf_sa0.objects[SA0_ICON_TEX_PID].read_typetree()
+    etc_raw = bytes(tt_sa0_2["image data"])
+    assert (
+        tt_sa0_2.get("m_Name") == SA0_ICON_TEX_NAME
+        and int(tt_sa0_2["m_Width"]) == SA0_ICON_SIZE
+        and int(tt_sa0_2["m_Height"]) == SA0_ICON_SIZE
+        and int(tt_sa0_2["m_TextureFormat"]) == int(ecs.TEXFMT_ETC_RGB4)
+        and tt_sa0_2["m_MipMap"] is False
+        and int(tt_sa0_2.get("m_MipCount", 1)) == 1
+        and int(tt_sa0_2["m_ImageCount"]) == 1
+        and tt_sa0_2["m_IsReadable"] is False
+        and int(tt_sa0_2["m_CompleteImageSize"]) == SA0_ICON_ETC1_BYTES
+        and len(etc_raw) == SA0_ICON_ETC1_BYTES
+    ), f"sa0:2 invalid ETC_RGB4 Texture2D metadata: { {k: v for k, v in tt_sa0_2.items() if k != 'image data'} }"
+
+    dec_sa0_rgb = ecs.decode_etc1_topdown(etc_raw, SA0_ICON_SIZE, SA0_ICON_SIZE)
+    sa0_hsv = ecs.measure_forbidden_hsv_and_bg(dec_sa0_rgb)
+    sa0_extra_hsv = _measure_green_and_blue_hsv_ratios(dec_sa0_rgb)
+    assert (
+        sa0_hsv["purple_magenta_ratio"] == 0.0
+        and sa0_hsv["cyan_neon_ratio"] == 0.0
+        and sa0_hsv["b_gt_g_pixels"] == 0
+        and sa0_extra_hsv["green_neon_ratio"] == 0.0
+        and sa0_extra_hsv["electric_blue_ratio"] == 0.0
+    ), f"sa0:2 back-decoded ETC1 forbidden HSV leak: {sa0_hsv} | {sa0_extra_hsv}"
+
+    # Verify split P1 White-Gold left eye (`x < 256`) vs P2 Crimson Magma right eye (`x >= 256`)
+    left_eye_patch = dec_sa0_rgb[210:248, 155:210].astype(np.float32)
+    right_eye_patch = dec_sa0_rgb[210:248, 300:355].astype(np.float32)
+    left_mean = left_eye_patch.mean(axis=(0, 1))
+    right_mean = right_eye_patch.mean(axis=(0, 1))
+    assert float(left_mean[0]) >= 180.0 and float(left_mean[1]) >= 160.0 and float(left_mean[0]) >= float(left_mean[1]) >= float(left_mean[2]), (
+        f"sa0:2 left P1 White-Gold eye invalid mean RGB: {left_mean.tolist()}"
+    )
+    assert float(right_mean[0]) >= 190.0 and float(right_mean[1]) <= 70.0 and float(right_mean[1]) >= float(right_mean[2]), (
+        f"sa0:2 right P2 Crimson Magma eye invalid mean RGB: {right_mean.tolist()}"
+    )
+
+    return {
+        "level3_particle_systems_verified": 4,
+        "level3_monobehaviours_0_script_drift_count": l3_mb_checked,
+        "level3_transforms_0_drift_count": l3_transforms_checked,
+        "sa0_untouched_objects_count": untouched_sa0_objects,
+        "sa0_untouched_monoscripts_count": untouched_monoscripts,
+        "sa0_2_etc_rgb4_bytes": len(etc_raw),
+        "sa0_2_forbidden_hsv": {**sa0_hsv, **sa0_extra_hsv},
+        "sa0_2_left_p1_eye_mean_rgb": [round(float(x), 2) for x in left_mean],
+        "sa0_2_right_p2_eye_mean_rgb": [round(float(x), 2) for x in right_mean],
+    }
+
+
+# =============================================================================
+# 4. Primary Wave 2 Application Entrypoints
 # =============================================================================
 
 def apply_faz5_scene_atmosphere_and_prefabs(
     obb_dir: Path,
     apk_dir: Path,
-    vanilla: VanillaArchiveReader,
+    vanilla: VanillaArchiveReader | None = None,
 ) -> dict[str, Any]:
-    """Calibrate all `35` battle scenes (`level8..level42`), `level6` (`menu.unity`), `MenuFog` (`sa4:3`+`sa4:15`),
+    """Calibrate all `35` battle scenes (`level8..level42`), `level6` (`menu.unity`),
+    `level3` (`main.unity`) + `APK:sharedassets0.assets:2` (`500x500`), `MenuFog` (`sa4:3`+`sa4:15`),
     `Lightbeam` (`14232fbb...`+`6e188b42...`), and `PathSwitcher` junction arrows (`SwitcherSprite*` + `sa7:48` `Arrow2`).
     """
     obb_data = _resolve_data_dir(obb_dir)
     apk_data = _resolve_data_dir(apk_dir)
     obb_data.mkdir(parents=True, exist_ok=True)
+    apk_data.mkdir(parents=True, exist_ok=True)
     if vanilla is None:
         vanilla = VanillaArchiveReader()
 
@@ -782,6 +1467,11 @@ def apply_faz5_scene_atmosphere_and_prefabs(
 
     sanitized_l6_particles = _sanitize_level6_particle_systems(sf6_live)
     _save_sf(sf6_live, fp6_live)
+
+    # -------------------------------------------------------------------------
+    # 2B. Calibrate `OBB:level3` (`main.unity`) & `APK:sharedassets0.assets:2` (`500x500`)
+    # -------------------------------------------------------------------------
+    loading_screen_eclipse = apply_level3_and_sa0_loading_screen_eclipse(obb_data, apk_data, vanilla)
 
     # -------------------------------------------------------------------------
     # 3. Calibrate `MenuFog` (`sharedassets4.assets:3` + `smoke` `sharedassets4.assets:15`)
@@ -938,6 +1628,7 @@ def apply_faz5_scene_atmosphere_and_prefabs(
             "fx_camera_bg_hex": LEVEL6_FOG_HEX,
             "sanitized_particle_systems": sanitized_l6_particles,
         },
+        "loading_screen_level3_and_sa0": loading_screen_eclipse,
         "menufog_sa4_calibrated": {
             "material": f"{SA4_CONTAINER}:{SA4_MENUFOG_MAT_PID}",
             "shader_preserved": f"{SA4_CONTAINER}:{SA4_PARTICLE_ADD_SHADER_PID}",
@@ -955,6 +1646,17 @@ def apply_faz5_scene_atmosphere_and_prefabs(
     }
 
 
+def apply_scene_atmosphere_and_menupoints(
+    obb_dir: Path,
+    apk_dir: Path,
+    vanilla: VanillaArchiveReader | None = None,
+) -> dict[str, Any]:
+    """Canonical entrypoint alias invoking `apply_faz5_scene_atmosphere_and_prefabs` (which automatically
+    calls `apply_level3_and_sa0_loading_screen_eclipse` and `verify_faz5_scene_atmosphere_and_geography`).
+    """
+    return apply_faz5_scene_atmosphere_and_prefabs(obb_dir, apk_dir, vanilla)
+
+
 # =============================================================================
 # 5. Independent Binary, Geography & Atmosphere Verification
 # =============================================================================
@@ -962,7 +1664,7 @@ def apply_faz5_scene_atmosphere_and_prefabs(
 def verify_faz5_scene_atmosphere_and_geography(
     obb_dir: Path,
     apk_dir: Path,
-    vanilla: VanillaArchiveReader,
+    vanilla: VanillaArchiveReader | None = None,
 ) -> dict[str, Any]:
     """Verify:
       1. `46` `BuildSettings` scene order (`Scene[7]=menu`, `Scene[13]=map6`, `Scene[14]=map5`),
@@ -971,7 +1673,9 @@ def verify_faz5_scene_atmosphere_and_geography(
          `PathPoints`, `PathSwitcher`, `BuildingPlace`, `VillageMain`, and `LastMapTrigger`,
       3. `35/35` `LevelInfo` & `RenderSettings` calibration (`m_Fog == False`, `0%` forbidden HSV),
       4. `level6` `RenderSettings`, `sa4:3` `MenuFog` shader lock (`sa4:17`), `sa4:15` `smoke`, and `Lightbeam`,
-      5. `SwitcherSprite*` & `sa7:48` `Arrow2` (`>= 10:1` WCAG contrast, `0%` neon green).
+      5. `SwitcherSprite*` & `sa7:48` `Arrow2` (`>= 10:1` WCAG contrast, `0%` neon green),
+      6. `OBB:level3` (`main.unity` `ParticleSystem`s + `68` `MonoBehaviour`s `0` `m_Script` drift) &
+         `APK:sharedassets0.assets:2` (`500x500` `512x512` `ETC_RGB4`, `0.000%` forbidden HSV, `716` untouched objects).
     """
     obb_data = _resolve_data_dir(obb_dir)
     apk_data = _resolve_data_dir(apk_dir)
@@ -1329,6 +2033,9 @@ def verify_faz5_scene_atmosphere_and_geography(
         f"fog={contrast_vs_map32_fog:.2f}, rim={contrast_vs_rim:.2f}"
     )
 
+    # 6. Verify `OBB:level3` (`main.unity`) & `APK:sharedassets0.assets:2` (`500x500`) Eclipse calibration
+    loading_screen_ver = verify_level3_and_sa0_loading_screen_eclipse(obb_data, apk_data, vanilla)
+
     return {
         "status": "PASS",
         "build_settings_46_scenes_verified": True,
@@ -1367,17 +2074,17 @@ def verify_faz5_scene_atmosphere_and_geography(
         "arrow2_active_wcag_contrast_vs_map32_road": round(contrast_vs_map32_road, 2),
         "arrow2_active_wcag_contrast_vs_map32_fog": round(contrast_vs_map32_fog, 2),
         "arrow2_active_wcag_contrast_vs_obsidian_rim": round(contrast_vs_rim, 2),
+        "loading_screen_level3_and_sa0": loading_screen_ver,
     }
 
 
 # =============================================================================
-# 6. Isolated Self-Test Harness (`/tmp/hf_uzm1_test/`, Auto-Cleaned, Zero `_build` Touch!)
+# 6. Isolated Self-Test Harness (`/tmp/r2_uzm2_test/`, Auto-Cleaned, Zero `_build` Touch!)
 # =============================================================================
 
-def run_self_test(test_root: Path = Path("/tmp/hf_uzm1_test")) -> dict[str, Any]:
-    """Run full end-to-end UZM-B / HF-UZM-1 scene atmosphere + prefab + idempotency self-test inside
-    `/tmp/hf_uzm1_test/` (both Faz 1–4 merged-seed mode and bare-vanilla mode) and clean up
-    `/tmp/hf_uzm1_test/` upon completion.
+def run_self_test(test_root: Path = Path("/tmp/r2_uzm2_test")) -> dict[str, Any]:
+    """Run full end-to-end UZM-B / R2-UZM-2 `level3` + `sa0:2` + 36-scene atmosphere + prefab +
+    idempotency self-test inside `/tmp/r2_uzm2_test/` and clean up `/tmp/r2_uzm2_test/` in `finally`.
     """
     test_root = Path(test_root)
     if test_root.exists():
@@ -1385,31 +2092,53 @@ def run_self_test(test_root: Path = Path("/tmp/hf_uzm1_test")) -> dict[str, Any]
 
     vanilla = VanillaArchiveReader()
     try:
+        # Mode 0: Dedicated standalone `level3` + `sharedassets0.assets` copy test & Pass-2 idempotency
+        iso_obb = test_root / "standalone_l3_sa0" / "obb" / "assets" / "bin" / "Data"
+        iso_apk = test_root / "standalone_l3_sa0" / "apk" / "assets" / "bin" / "Data"
+        iso_obb.mkdir(parents=True, exist_ok=True)
+        iso_apk.mkdir(parents=True, exist_ok=True)
+        (iso_obb / LOADING_SCENE_STREAM).write_bytes(_read_vanilla_bytes(vanilla, "OBB", LOADING_SCENE_STREAM))
+        (iso_apk / SA0_CONTAINER).write_bytes(_read_vanilla_bytes(vanilla, "APK", SA0_CONTAINER))
+
+        ls_rep1 = apply_level3_and_sa0_loading_screen_eclipse(iso_obb, iso_apk, vanilla)
+        l3_b1 = (iso_obb / LOADING_SCENE_STREAM).read_bytes()
+        sa0_b1 = (iso_apk / SA0_CONTAINER).read_bytes()
+        ls_rep2 = apply_level3_and_sa0_loading_screen_eclipse(iso_obb, iso_apk, vanilla)
+        assert l3_b1 == (iso_obb / LOADING_SCENE_STREAM).read_bytes(), "level3 failed Pass-2 byte idempotency!"
+        assert sa0_b1 == (iso_apk / SA0_CONTAINER).read_bytes(), "sharedassets0.assets failed Pass-2 byte idempotency!"
+
+        # Mode A: Seed `sharedassets7.assets` from `_build/obb_merged` (proves 100% non-destructive
+        # coexistence with Faz 2 HUD & Faz 4 UZM-C trebuchet sprites!)
         tmp_obb = test_root / "obb_merged" / "assets" / "bin" / "Data"
         tmp_apk = test_root / "apk_data" / "assets" / "bin" / "Data"
         tmp_obb.mkdir(parents=True, exist_ok=True)
         tmp_apk.mkdir(parents=True, exist_ok=True)
 
-        # Mode A: Seed `sharedassets7.assets` from `_build/obb_merged` (proves 100% non-destructive
-        # coexistence with Faz 2 HUD & Faz 4 UZM-C trebuchet sprites!)
         live_merged_sa7 = REPO_ROOT / "_build" / "obb_merged" / "assets" / "bin" / "Data" / SA7_CONTAINER
         if live_merged_sa7.is_file():
             shutil.copy2(live_merged_sa7, tmp_obb / SA7_CONTAINER)
         (tmp_apk / "mainData").write_bytes(_read_vanilla_bytes(vanilla, "APK", "mainData"))
+        (tmp_apk / SA0_CONTAINER).write_bytes(_read_vanilla_bytes(vanilla, "APK", SA0_CONTAINER))
 
-        # Pass 1: Apply all Faz 5 UZM-B transformations
-        rep1 = apply_faz5_scene_atmosphere_and_prefabs(tmp_obb, tmp_apk, vanilla)
-        snap1 = {p.name: p.read_bytes() for p in sorted(tmp_obb.iterdir()) if p.is_file()}
+        # Pass 1: Apply via `apply_scene_atmosphere_and_menupoints`
+        rep1 = apply_scene_atmosphere_and_menupoints(tmp_obb, tmp_apk, vanilla)
+        snap_obb1 = {p.name: p.read_bytes() for p in sorted(tmp_obb.iterdir()) if p.is_file()}
+        snap_apk1 = {p.name: p.read_bytes() for p in sorted(tmp_apk.iterdir()) if p.is_file()}
 
         # Pass 2: Re-apply on already-patched live containers -> prove 100% byte-for-byte idempotency!
-        rep2 = apply_faz5_scene_atmosphere_and_prefabs(tmp_obb, tmp_apk, vanilla)
-        snap2 = {p.name: p.read_bytes() for p in sorted(tmp_obb.iterdir()) if p.is_file()}
-        idempotent_count = sum(1 for k in snap1 if snap1[k] == snap2[k])
-        assert idempotent_count == len(snap1), (
-            f"Idempotency failure: only {idempotent_count}/{len(snap1)} containers byte-identical on Pass 2!"
+        rep2 = apply_scene_atmosphere_and_menupoints(tmp_obb, tmp_apk, vanilla)
+        snap_obb2 = {p.name: p.read_bytes() for p in sorted(tmp_obb.iterdir()) if p.is_file()}
+        snap_apk2 = {p.name: p.read_bytes() for p in sorted(tmp_apk.iterdir()) if p.is_file()}
+        idempotent_obb = sum(1 for k in snap_obb1 if snap_obb1[k] == snap_obb2[k])
+        idempotent_apk = sum(1 for k in snap_apk1 if snap_apk1[k] == snap_apk2[k])
+        assert idempotent_obb == len(snap_obb1), (
+            f"OBB idempotency failure: only {idempotent_obb}/{len(snap_obb1)} containers byte-identical on Pass 2!"
+        )
+        assert idempotent_apk == len(snap_apk1), (
+            f"APK idempotency failure: only {idempotent_apk}/{len(snap_apk1)} containers byte-identical on Pass 2!"
         )
 
-        # Mode B: Verify pure-vanilla standalone fallback (no pre-seeded `obb_merged` files)
+        # Mode B: Verify pure-vanilla standalone fallback (no pre-seeded files)
         van_obb = test_root / "vanilla_only" / "assets" / "bin" / "Data"
         van_apk = test_root / "vanilla_apk" / "assets" / "bin" / "Data"
         van_obb.mkdir(parents=True, exist_ok=True)
@@ -1420,8 +2149,11 @@ def run_self_test(test_root: Path = Path("/tmp/hf_uzm1_test")) -> dict[str, Any]
         return {
             "self_test": "PASS",
             "test_root_cleaned": True,
-            "containers_written": len(snap1),
-            "idempotent_containers": idempotent_count,
+            "obb_containers_written": len(snap_obb1),
+            "apk_containers_written": len(snap_apk1),
+            "idempotent_obb_containers": idempotent_obb,
+            "idempotent_apk_containers": idempotent_apk,
+            "standalone_level3_sa0_report": ls_rep2,
             "vanilla_standalone_fallback_verified": True,
             "summary": rep2["verification"],
         }
@@ -1431,8 +2163,14 @@ def run_self_test(test_root: Path = Path("/tmp/hf_uzm1_test")) -> dict[str, Any]
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Faz 5 UZM-B Scene Atmosphere, Lightbeam, PathSwitcher & CLR Companion")
-    parser.add_argument("--self-test", action="store_true", help="Run full isolated self-test in /tmp/hf_uzm1_test/ and clean up")
+    parser = argparse.ArgumentParser(
+        description="Faz 5 UZM-B / R2-UZM-2 Scene Atmosphere, Loading Screen Eclipse, Lightbeam & PathSwitcher"
+    )
+    parser.add_argument(
+        "--self-test",
+        action="store_true",
+        help="Run full isolated self-test in /tmp/r2_uzm2_test/ and clean up",
+    )
     parser.add_argument("--obb-dir", type=Path, help="Target OBB root or assets/bin/Data directory (Wave 2)")
     parser.add_argument("--apk-dir", type=Path, help="Target APK root or assets/bin/Data directory (Wave 2)")
     args = parser.parse_args()

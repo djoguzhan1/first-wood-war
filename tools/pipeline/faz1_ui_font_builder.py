@@ -21,6 +21,8 @@ import collections
 import copy
 import json
 import math
+import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -31,9 +33,15 @@ import UnityPy
 from UnityPy.enums import TextureFormat
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from tools.pipeline.obb_pipeline import resolve_default_obb
+
 BUILD_DIR = REPO_ROOT / "_build"
 OBB_DATA = BUILD_DIR / "obb_merged" / "assets" / "bin" / "Data"
 APK_DATA = BUILD_DIR / "apk_data" / "assets" / "bin" / "Data"
+VANILLA_APK = REPO_ROOT / "FirstWoodWar_2.4_phone.apk"
 
 SERIF_BOLD_PATH = "/usr/share/fonts/truetype/noto/NotoSerif-Bold.ttf"
 SERIF_DISPLAY_PATH = "/usr/share/fonts/truetype/noto/NotoSerifDisplay-Bold.ttf"
@@ -862,6 +870,127 @@ def transform_icon_sprite_eclipse_pma(src_rgba: np.ndarray, mode: str = "solar_g
     out[..., 3] = np.round(a * 255.0).astype(np.uint8)
     return out
 
+def render_loader_dual_golem_emblem_pma(src_rgba: np.ndarray) -> np.ndarray:
+    """Render `loader` `512x512` (`300x300` dual-faced tree golem emblem):
+      - Left half warm eye/fissure glow -> P1 Solar White-Gold (`#FFFCE8 -> #FFD470`)
+      - Right half electric-blue eye/fissure glow (`B > R + 25`) -> P2 Crimson Magma (`#FF1A24 -> #9E0B14`)
+      - Body -> Shou Sugi Ban carbon wood (`0.000%` blue/cyan/purple/green HSV)
+      - 100% vanilla PMA alpha silhouette preserved (`out[..., 3] == src_rgba[..., 3]`).
+    """
+    h, w = src_rgba.shape[:2]
+    if h == 0 or w == 0:
+        return src_rgba.copy()
+
+    r255 = src_rgba[..., 0].astype(np.float32)
+    g255 = src_rgba[..., 1].astype(np.float32)
+    b255 = src_rgba[..., 2].astype(np.float32)
+    a_u8 = src_rgba[..., 3].copy()
+    a01 = a_u8.astype(np.float32) / 255.0
+
+    rgb01 = src_rgba[..., :3].astype(np.float32) / 255.0
+    lum = 0.299 * rgb01[..., 0] + 0.587 * rgb01[..., 1] + 0.114 * rgb01[..., 2]
+
+    is_blue_glow = b255 > (r255 + 25.0)
+    is_warm_glow = (r255 > 175.0) & ((r255 - b255) > 70.0)
+    bark_sample = (a_u8 > 16) & (~is_blue_glow) & (~is_warm_glow)
+    if int(bark_sample.sum()) > 32:
+        p08, p94 = float(np.percentile(lum[bark_sample], 8)), float(np.percentile(lum[bark_sample], 94))
+    else:
+        p08, p94 = 0.05, 0.75
+    lum_n = np.clip((lum - p08) / max(0.08, p94 - p08), 0.0, 1.0)
+    sharp_l = np.clip(lum_n + 0.58 * (lum_n - gaussian_filter(lum_n, sigma=1.1)), 0.0, 1.0)
+
+    # Vertical split-cedar Shou Sugi Ban bark relief
+    hfield_v, _ = generate_tactile_wood_relief(w, h, "loader_golem_512x512", radial=False)
+    hfield = hfield_v.T
+    bark_t = np.clip(0.68 * sharp_l + 0.32 * hfield, 0.0, 1.0)
+
+    # Warm Shou Sugi Ban carbon wood ramp (strictly R >= G >= B -> 0.000% cool HSV)
+    c_soot = np.array([12.0, 11.0, 10.0], dtype=np.float32) / 255.0
+    c_bark = np.array([29.0, 27.0, 25.0], dtype=np.float32) / 255.0
+    c_ridge = np.array([54.0, 48.0, 44.0], dtype=np.float32) / 255.0
+    c_catch = np.array([82.0, 72.0, 64.0], dtype=np.float32) / 255.0
+
+    surf_rgb = (
+        c_soot * np.power(1.0 - bark_t, 1.35)[..., None]
+        + c_bark * (0.65 * bark_t * (1.0 - 0.4 * bark_t))[..., None]
+        + c_ridge * (0.62 * np.power(bark_t, 1.35))[..., None]
+        + c_catch * (0.34 * np.power(bark_t, 2.6))[..., None]
+    )
+
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    left_w = 1.0 / (1.0 + np.exp((xx - (w * 0.5 - 1.0)) / 2.2))
+    right_w = 1.0 - left_w
+
+    # P1 Solar White-Gold (#FFFCE8 -> #FFD470) on left half warm eye/fissure glow
+    warm_emissive = np.maximum(
+        np.clip((r255 - b255 - 46.0) / 135.0, 0.0, 1.0) * np.clip((r255 - 110.0) / 110.0, 0.0, 1.0),
+        np.clip((0.55 * r255 + 0.45 * g255 - 140.0) / 88.0, 0.0, 1.0) * (r255 >= g255 - 8.0),
+    ) * (b255 <= r255 + 10.0)
+    p1_glow = np.clip(left_w * warm_emissive, 0.0, 1.0)
+    p1_core = np.clip(
+        left_w * np.power(np.clip((0.55 * r255 + 0.45 * g255 - 170.0) / 72.0, 0.0, 1.0), 1.25) * (b255 <= r255 + 10.0),
+        0.0,
+        1.0,
+    )
+
+    p1_col = (
+        C_GOLD_EMBER * (1.0 - p1_glow)[..., None]
+        + C_GOLD_HALO * p1_glow[..., None]
+    )
+    p1_col = p1_col * (1.0 - p1_core[..., None]) + C_GOLD_CORE * p1_core[..., None]
+    surf_rgb = surf_rgb * (1.0 - p1_glow[..., None]) + np.clip(p1_col, 0.0, 1.0) * p1_glow[..., None]
+
+    # P2 Crimson Magma (#FF1A24 -> #9E0B14) on right half electric-blue glow (B > R + 25 & cool fringe)
+    blue_delta = b255 - r255
+    blue_fringe = np.clip((blue_delta - 6.0) / 155.0, 0.0, 1.0) * np.maximum(right_w, is_blue_glow.astype(np.float32))
+    blue_bright = np.clip((0.75 * b255 + 0.25 * g255 - 58.0) / 188.0, 0.0, 1.0)
+    p2_glow = np.where(
+        is_blue_glow,
+        np.clip(0.36 + 0.64 * blue_bright, 0.0, 1.0),
+        np.clip(blue_fringe * blue_bright * 0.85, 0.0, 1.0),
+    )
+    p2_core = np.clip(np.power(np.clip((b255 - 178.0) / 72.0, 0.0, 1.0), 1.30) * is_blue_glow.astype(np.float32), 0.0, 1.0)
+
+    # Pure true-red / crimson magma ramp with B <= G so 0.000% purple/magenta hue (hue in 0..18 deg!)
+    c_magma_crust_w = np.array([92.0, 9.0, 8.0], dtype=np.float32) / 255.0
+    c_magma_halo_w = np.array([158.0, 14.0, 12.0], dtype=np.float32) / 255.0   # #9E0B14 warm-clamped
+    c_magma_core_w = np.array([255.0, 28.0, 24.0], dtype=np.float32) / 255.0   # #FF1A24 warm-clamped
+    c_magma_spark_w = np.array([255.0, 78.0, 48.0], dtype=np.float32) / 255.0
+
+    p2_col = (
+        c_magma_crust_w * np.power(1.0 - p2_glow, 1.4)[..., None]
+        + c_magma_halo_w * (p2_glow * (1.0 - 0.55 * p2_glow))[..., None]
+        + c_magma_core_w * np.power(p2_glow, 1.25)[..., None]
+    )
+    p2_col = p2_col * (1.0 - 0.55 * p2_core[..., None]) + c_magma_spark_w * (0.55 * p2_core[..., None])
+    surf_rgb = surf_rgb * (1.0 - p2_glow[..., None]) + np.clip(p2_col, 0.0, 1.0) * p2_glow[..., None]
+
+    # Crisp dark outer contour along golem silhouette edge
+    dist_in = distance_transform_edt(a01 > 0.30).astype(np.float32)
+    outer_ink = np.clip(1.20 - dist_in / 1.15, 0.0, 1.0) * (a01 > 0.04)
+    c_ink_warm = np.array([9.0, 8.0, 8.0], dtype=np.float32) / 255.0
+    surf_rgb = surf_rgb * (1.0 - 0.78 * outer_ink[..., None]) + c_ink_warm * (0.78 * outer_ink[..., None])
+    surf_rgb = np.clip(surf_rgb, 0.0, 1.0)
+
+    # Guarantee R >= G >= B before & after uint8 PMA quantization -> 0.000% blue/cyan/purple/green HSV!
+    surf_rgb[..., 1] = np.minimum(surf_rgb[..., 1], surf_rgb[..., 0])
+    surf_rgb[..., 2] = np.minimum(surf_rgb[..., 2], surf_rgb[..., 1])
+
+    pma_u8 = np.round(surf_rgb * a01[..., None] * 255.0).astype(np.uint8)
+    for c_i in range(3):
+        pma_u8[..., c_i] = np.minimum(pma_u8[..., c_i], a_u8)
+    pma_u8[..., 1] = np.minimum(pma_u8[..., 1], pma_u8[..., 0])
+    pma_u8[..., 2] = np.minimum(pma_u8[..., 2], pma_u8[..., 1])
+    eq_rg = (pma_u8[..., 0] > pma_u8[..., 2]) & (pma_u8[..., 1] == pma_u8[..., 0])
+    pma_u8[..., 1] = np.where(eq_rg, pma_u8[..., 1] - 1, pma_u8[..., 1])
+    pma_u8[..., 2] = np.minimum(pma_u8[..., 2], pma_u8[..., 1])
+
+    out = np.zeros((h, w, 4), dtype=np.uint8)
+    out[..., :3] = pma_u8
+    out[..., 3] = a_u8
+    return out
+
 
 # =============================================================================
 # 3. Frontline Clash Bar & Black-Sun Toggle
@@ -1269,19 +1398,107 @@ def render_bmfont_string_pma(text: str, font_info: dict, glyph_sheet_pma: np.nda
     return out
 
 
+def _ngui_rect_to_pixels(r: dict, tw: int, th: int, coords_mode: int) -> tuple[int, int, int, int]:
+    """Canonical `NGUIMath.ConvertToPixels` (`UIAtlas.mCoordinates == 1` OpenGL bottom-up `TexCoords` Y-flip)."""
+    if coords_mode == 1:
+        x0 = round(float(r["x"]) * tw)
+        x1 = round((float(r["x"]) + float(r["width"])) * tw)
+        y0 = round((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+        y1 = round((1.0 - float(r["y"])) * th)
+        if x1 == x0 and float(r["width"]) > 0.0:
+            x0 = math.floor(float(r["x"]) * tw)
+            x1 = math.ceil((float(r["x"]) + float(r["width"])) * tw)
+        if y1 == y0 and float(r["height"]) > 0.0:
+            y0 = math.floor((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+            y1 = math.ceil((1.0 - float(r["y"])) * th)
+        rx, ry, rw, rh = x0, y0, x1 - x0, y1 - y0
+    else:
+        rx = round(float(r["x"]))
+        ry = round(float(r["y"]))
+        rw = round(float(r["width"]))
+        rh = round(float(r["height"]))
+    return rx, ry, rw, rh
+
+
 def extract_vanilla_sprite(tex_rgba: np.ndarray, atlas_info: dict, sprite_name: str) -> np.ndarray:
-    w, h = atlas_info["tex_width"], atlas_info["tex_height"]
+    tw, th = atlas_info["tex_width"], atlas_info["tex_height"]
+    coords_mode = int(atlas_info["mCoordinates"])
     for s in atlas_info["sprites"]:
         if s["name"] == sprite_name:
-            o = s["outer"]
-            if atlas_info["mCoordinates"] == 1:
-                x0, y0 = round(o["x"] * w), round(o["y"] * h)
-                sw, sh = round(o["width"] * w), round(o["height"] * h)
+            r = s["outer"]
+            if coords_mode == 1:
+                x0 = round(float(r["x"]) * tw)
+                x1 = round((float(r["x"]) + float(r["width"])) * tw)
+                y0 = round((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+                y1 = round((1.0 - float(r["y"])) * th)
+                if x1 == x0 and float(r["width"]) > 0.0:
+                    x0 = math.floor(float(r["x"]) * tw)
+                    x1 = math.ceil((float(r["x"]) + float(r["width"])) * tw)
+                if y1 == y0 and float(r["height"]) > 0.0:
+                    y0 = math.floor((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+                    y1 = math.ceil((1.0 - float(r["y"])) * th)
+                rx, ry, rw, rh = x0, y0, x1 - x0, y1 - y0
             else:
-                x0, y0 = round(o["x"]), round(o["y"])
-                sw, sh = round(o["width"]), round(o["height"])
-            return tex_rgba[y0 : y0 + sh, x0 : x0 + sw].copy()
+                rx = round(float(r["x"]))
+                ry = round(float(r["y"]))
+                rw = round(float(r["width"]))
+                rh = round(float(r["height"]))
+            return tex_rgba[max(0, ry) : min(th, ry + rh), max(0, rx) : min(tw, rx + rw)].copy()
     raise KeyError(f"Sprite {sprite_name} not found in {atlas_info['resource_key']}")
+
+
+_VANILLA_ZF_CACHE: dict[str, tuple[zipfile.ZipFile, set[str]]] = {}
+_VANILLA_TEX_CACHE: dict[tuple[str, str, int], np.ndarray] = {}
+
+
+def read_vanilla_container_bytes(origin: str, fname: str) -> bytes:
+    """Read pure unmodified asset container bytes directly from Vanilla OBB/APK archives."""
+    rel = f"assets/bin/Data/{fname}"
+    if "APK" not in _VANILLA_ZF_CACHE and VANILLA_APK.is_file():
+        zf_a = zipfile.ZipFile(VANILLA_APK, "r")
+        _VANILLA_ZF_CACHE["APK"] = (zf_a, set(zf_a.namelist()))
+    if "OBB" not in _VANILLA_ZF_CACHE:
+        obb_p = resolve_default_obb()
+        zf_o = zipfile.ZipFile(obb_p, "r")
+        _VANILLA_ZF_CACHE["OBB"] = (zf_o, set(zf_o.namelist()))
+
+    if origin == "APK" and "APK" in _VANILLA_ZF_CACHE:
+        zf_a, a_names = _VANILLA_ZF_CACHE["APK"]
+        if rel in a_names:
+            return zf_a.read(rel)
+    if "OBB" in _VANILLA_ZF_CACHE:
+        zf_o, o_names = _VANILLA_ZF_CACHE["OBB"]
+        if rel in o_names:
+            return zf_o.read(rel)
+        parts: list[bytes] = []
+        idx = 0
+        while f"{rel}.split{idx}" in o_names:
+            parts.append(zf_o.read(f"{rel}.split{idx}"))
+            idx += 1
+        if parts:
+            return b"".join(parts)
+    if "APK" in _VANILLA_ZF_CACHE:
+        zf_a, a_names = _VANILLA_ZF_CACHE["APK"]
+        if rel in a_names:
+            return zf_a.read(rel)
+    base = OBB_DATA if origin == "OBB" else APK_DATA
+    return (base / fname).read_bytes()
+
+
+def load_vanilla_texture_topdown(origin: str, fname: str, path_id: int) -> np.ndarray:
+    """Load pure unmodified Vanilla Texture2D as top-down RGBA8888 (zero double-transform / zero stale OBB_DATA read)."""
+    key = (origin, fname, path_id)
+    if key not in _VANILLA_TEX_CACHE:
+        env = UnityPy.load(read_vanilla_container_bytes(origin, fname))
+        found = None
+        for o in env.objects:
+            if o.path_id == path_id and o.type.name == "Texture2D":
+                found = np.array(o.read().image.convert("RGBA"), dtype=np.uint8)
+                break
+        if found is None:
+            raise KeyError(f"Vanilla Texture2D {origin}:{fname}:{path_id} not found")
+        _VANILLA_TEX_CACHE[key] = found
+    return _VANILLA_TEX_CACHE[key].copy()
 
 
 def load_texture_topdown(origin: str, fname: str, path_id: int) -> np.ndarray:
@@ -1308,12 +1525,12 @@ def generate_pilot_preview_sheet(out_png: Path, vanilla_obb_dir: Path | None = N
     ai_ru = atlas_locks["data/atlases/staticatlasesprefabs/lang/ru"]
     ai_en = atlas_locks["data/atlases/staticatlasesprefabs/lang/en"]
 
-    tex_iface = load_texture_topdown(ai_iface["tex_origin"], ai_iface["tex_file"], ai_iface["tex_pathID"])
-    tex_inmenu = load_texture_topdown(ai_inmenu["tex_origin"], ai_inmenu["tex_file"], ai_inmenu["tex_pathID"])
-    tex_ingame = load_texture_topdown(ai_ingame["tex_origin"], ai_ingame["tex_file"], ai_ingame["tex_pathID"])
-    tex_tr = load_texture_topdown(ai_tr["tex_origin"], ai_tr["tex_file"], ai_tr["tex_pathID"])
-    tex_ru = load_texture_topdown(ai_ru["tex_origin"], ai_ru["tex_file"], ai_ru["tex_pathID"])
-    tex_en = load_texture_topdown(ai_en["tex_origin"], ai_en["tex_file"], ai_en["tex_pathID"])
+    tex_iface = load_vanilla_texture_topdown(ai_iface["tex_origin"], ai_iface["tex_file"], ai_iface["tex_pathID"])
+    tex_inmenu = load_vanilla_texture_topdown(ai_inmenu["tex_origin"], ai_inmenu["tex_file"], ai_inmenu["tex_pathID"])
+    tex_ingame = load_vanilla_texture_topdown(ai_ingame["tex_origin"], ai_ingame["tex_file"], ai_ingame["tex_pathID"])
+    tex_tr = load_vanilla_texture_topdown(ai_tr["tex_origin"], ai_tr["tex_file"], ai_tr["tex_pathID"])
+    tex_ru = load_vanilla_texture_topdown(ai_ru["tex_origin"], ai_ru["tex_file"], ai_ru["tex_pathID"])
+    tex_en = load_vanilla_texture_topdown(ai_en["tex_origin"], ai_en["tex_file"], ai_en["tex_pathID"])
 
     W, H = 1920, 1360
     bg = np.zeros((H, W, 3), dtype=np.uint8)
@@ -1595,6 +1812,8 @@ def classify_sprite_role(atlas_short: str, sp_name: str, is_9slice: bool, w: int
         return "bmfont_sheet"
     if nl in ("empty", "whitedot", "selectwhite", "shadow", "big_shadow"):
         return "preserve_utility_pma"
+    if atlas_short == "loader" and sp_name == "512x512":
+        return "loader_dual_golem"
     if atlas_short == "flags":
         return "flag_emblem"
     if atlas_short.startswith("map/map"):
@@ -1669,7 +1888,13 @@ def ensure_external_file_id(sf, target_file_name: str) -> int:
     return len(sf.externals)
 
 
-def transform_all_faz1_assets() -> dict:
+def transform_all_faz1_assets(
+    obb_data: Path | None = None,
+    apk_data: Path | None = None,
+    summary_out: Path | None = None,
+) -> dict:
+    out_obb_dir = Path(obb_data) if obb_data is not None else OBB_DATA
+    out_apk_dir = Path(apk_data) if apk_data is not None else APK_DATA
     lock_bundle = json.loads((BUILD_DIR / "atlas_uv_lock.json").read_text())
     atlas_locks = lock_bundle["atlases"]
     font_locks = json.loads((BUILD_DIR / "bmfont_glyph_lock.json").read_text())["fonts"]
@@ -1701,7 +1926,7 @@ def transform_all_faz1_assets() -> dict:
         primary = a_list[0]
         origin = primary["tex_origin"]
         short = primary["resource_key"].replace("data/atlases/staticatlasesprefabs/", "")
-        src_rgba = load_texture_topdown(origin, tex_file, tex_pid)
+        src_rgba = load_vanilla_texture_topdown(origin, tex_file, tex_pid)
         th, tw = src_rgba.shape[:2]
 
         dst_pma = np.zeros((th, tw, 4), dtype=np.uint8)
@@ -1711,18 +1936,11 @@ def transform_all_faz1_assets() -> dict:
         for ai in a_list:
             if len(a_list) > 1 and ai["resource_key"] == "data/atlases/staticatlasesprefabs/lang":
                 continue  # Skip stale UILocalizeAtlas sibling rects so canonical lang/ru sprites stay intact!
+            coords_mode = int(ai["mCoordinates"])
             for sp in ai["sprites"]:
                 o, inn = sp["outer"], sp["inner"]
-                if ai["mCoordinates"] == 1:
-                    rx, ry = round(o["x"] * tw), round(o["y"] * th)
-                    rw, rh = round(o["width"] * tw), round(o["height"] * th)
-                    ix, iy = round(inn["x"] * tw), round(inn["y"] * th)
-                    iw, ih = round(inn["width"] * tw), round(inn["height"] * th)
-                else:
-                    rx, ry = round(o["x"]), round(o["y"])
-                    rw, rh = round(o["width"]), round(o["height"])
-                    ix, iy = round(inn["x"]), round(inn["y"])
-                    iw, ih = round(inn["width"]), round(inn["height"])
+                rx, ry, rw, rh = _ngui_rect_to_pixels(o, tw, th, coords_mode)
+                ix, iy, iw, ih = _ngui_rect_to_pixels(inn, tw, th, coords_mode)
                 sig = (sp["name"], rx, ry, rw, rh)
                 if sig not in seen_rects:
                     seen_rects.add(sig)
@@ -1750,6 +1968,8 @@ def transform_all_faz1_assets() -> dict:
                 rendered, n_ver = build_font_sheet_pma(fi, {"width": sw, "height": sh})
                 transformed_font_sheets += 1
                 total_nonspace_glyphs_verified += n_ver
+            elif role == "loader_dual_golem":
+                rendered = render_loader_dual_golem_emblem_pma(sub_src)
             elif role == "preserve_utility_pma":
                 sf_a = sub_src[..., 3:4].astype(np.float32) / 255.0
                 sf_rgb = sub_src[..., :3].astype(np.float32) / 255.0
@@ -1873,9 +2093,11 @@ def transform_all_faz1_assets() -> dict:
     modified_files = []
 
     for origin, fname in all_target_files:
-        base_dir = OBB_DATA if origin == "OBB" else APK_DATA
+        base_dir = out_obb_dir if origin == "OBB" else out_apk_dir
         fpath = base_dir / fname
-        env = UnityPy.load(fpath.read_bytes())
+        fpath.parent.mkdir(parents=True, exist_ok=True)
+        raw_in = fpath.read_bytes() if fpath.is_file() else read_vanilla_container_bytes(origin, fname)
+        env = UnityPy.load(raw_in)
         sf = list(env.files.values())[0]
 
         tex_jobs = file_tex_jobs.get((origin, fname), {})
@@ -1934,7 +2156,9 @@ def transform_all_faz1_assets() -> dict:
         "player1bump_shader_locked": f"{ILLUMIN_DIFFUSE_FILE}:{ILLUMIN_DIFFUSE_PATH_ID} (Illumin-Diffuse)",
         "modified_asset_containers_count": len(modified_files),
     }
-    (BUILD_DIR / "faz1_transform_summary.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
+    sum_path = Path(summary_out) if summary_out is not None else (BUILD_DIR / "faz1_transform_summary.json")
+    sum_path.parent.mkdir(parents=True, exist_ok=True)
+    sum_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
     print(json.dumps(summary, indent=2, ensure_ascii=False))
     if veto_violations > 0:
         raise SystemExit(f"ABORT: {veto_violations} VETO-01 safe_text_rect luminance violations detected!")

@@ -149,6 +149,7 @@ REQUIRED_PROOF_PNGS_BY_PHASE = {
         "faz4-kaleler-kuleler-koyler-vfx-before-after.png",
         "faz5-dunya-haritasi-35harita-before-after.png",
         "faz6-sinematik-muzik-98sfx-before-after.png",
+        "faz6-r2-9atlas-yukleme-ekrani-before-after.png",
     ),
 }
 
@@ -472,6 +473,9 @@ def resolve_default_assets_out(explicit_assets_out: Path | None, phase: int, bui
     )
     for cand in candidates:
         if cand.is_dir() and all((cand / rn).is_file() for rn in req_names):
+            return cand
+    for cand in candidates:
+        if cand.is_dir() and any((cand / rn).is_file() for rn in req_names):
             return cand
     return None
 
@@ -2044,8 +2048,9 @@ def verify_preview_png_sheets(assets_out: Path | None, phase: int) -> tuple[int,
 
     scanned_count = len(checked_details)
     if phase >= 6:
-        assert scanned_count >= 6, (
-            f"KİLİT-1 FAIL: Phase {phase} requires preview_pngs_checked >= 6 via --assets-out, got {scanned_count}!"
+        req_p6_cnt = len(REQUIRED_PROOF_PNGS_BY_PHASE[6])
+        assert scanned_count >= req_p6_cnt, (
+            f"KİLİT-1 FAIL: Phase {phase} requires preview_pngs_checked >= {req_p6_cnt} via --assets-out, got {scanned_count}!"
         )
     elif phase >= 5:
         assert scanned_count >= 5, (
@@ -4866,6 +4871,774 @@ def verify_faz6_sfx_98_and_kilit5_sync(obb_path: Path | str, apk_path: Path | st
         "branch_once_play_all_layer_matrix": branch_layer_matrix,
     }
 
+
+# =============================================================================
+# Faz 6 R2 Mandatory Hard-Fail Gates (R2-UZM-3: m_Script Lock, 24 UIAtlas IoU, level3/sa0:2 Palette)
+# =============================================================================
+
+_VANILLA_MB_LOCK_BASELINE_CACHE: tuple[
+    dict[tuple[str, str], bytes],
+    dict[tuple[str, str], dict[int, tuple[int, int, int, int]]],
+    int,
+] | None = None
+
+_UIATLAS_GLYPH_SHEET_NAMES: frozenset[str] = frozenset({"18", "20", "23", "25", "30", "35", "40"})
+_UIATLAS_BESPOKE_REDRAWN_SPRITES: frozenset[str] = frozenset({
+    "trebuchetaim",
+    "upgradesbuttonblink",
+    "shield_border",
+    "shield_red",
+    "shield_blue",
+    "shield_gray",
+    "lock",
+    "nut",
+    "frontnut",
+    "nuts_price",
+    "wooden",
+    "woodbig",
+    "buttonslideyes",
+    "buttonslideno",
+    "trebuchetshopback",
+    "victory_img",
+    "defeat_img",
+    "btn",
+})
+_UIATLAS_SPARSE_FLOOR_SPRITES: frozenset[str] = frozenset({
+    "trebuchetaim",
+    "defeat_img",
+    "victory_img",
+    "trebuchetshopback",
+})
+_NON_SERIALIZED_DATA_SUFFIXES: tuple[str, ...] = (".mp4", ".resS", ".png", ".xml")
+
+
+def _load_all_data_containers_from_archives(
+    obb_path: Path,
+    apk_path: Path,
+) -> tuple[dict[tuple[str, str], bytes], int]:
+    """Read all `assets/bin/Data/*` containers (excluding `Managed/*` DLLs) from `apk_path` and `obb_path`,
+    merging `.split0..N` streams into full logical byte buffers.
+    """
+    containers: dict[tuple[str, str], bytes] = {}
+    zip_data_entries = 0
+    for origin_tag, archive_path in (("APK", apk_path), ("OBB", obb_path)):
+        with zipfile.ZipFile(archive_path, "r") as zf:
+            split_parts: dict[str, dict[int, bytes]] = defaultdict(dict)
+            for info in zf.infolist():
+                fn = info.filename
+                if not fn.startswith("assets/bin/Data/") or fn.endswith("/"):
+                    continue
+                if fn.startswith("assets/bin/Data/Managed/"):
+                    continue
+                zip_data_entries += 1
+                if ".split" in fn:
+                    base_rel, idx_s = fn.rsplit(".split", 1)
+                    split_parts[base_rel][int(idx_s)] = zf.read(fn)
+                else:
+                    containers[(origin_tag, fn)] = zf.read(fn)
+            for base_rel, parts in sorted(split_parts.items()):
+                indices = sorted(parts.keys())
+                expected = list(range(len(indices)))
+                assert indices == expected, (
+                    f"KİLİT-4 FAIL: Non-contiguous split chunks in {origin_tag}:{base_rel}: {indices} != {expected}"
+                )
+                containers[(origin_tag, base_rel)] = b"".join(parts[i] for i in indices)
+    return containers, zip_data_entries
+
+
+def _get_vanilla_monobehaviour_lock_baseline() -> tuple[
+    dict[tuple[str, str], bytes],
+    dict[tuple[str, str], dict[int, tuple[int, int, int, int]]],
+    int,
+]:
+    """Load and cache pure vanilla `(m_GameObject.m_FileID, m_GameObject.m_PathID, m_Script.m_FileID, m_Script.m_PathID)`
+    headers across all serialized Unity containers (`24,982` `MonoBehaviour` objects).
+    """
+    global _VANILLA_MB_LOCK_BASELINE_CACHE
+    if _VANILLA_MB_LOCK_BASELINE_CACHE is not None:
+        return _VANILLA_MB_LOCK_BASELINE_CACHE
+
+    van_obb = resolve_default_obb().resolve()
+    van_apk = DEFAULT_APK.resolve()
+    assert van_obb.is_file(), f"KİLİT-4 FAIL: Official vanilla OBB missing at {van_obb}!"
+    assert van_apk.is_file(), f"KİLİT-4 FAIL: Official vanilla APK missing at {van_apk}!"
+
+    van_containers, van_zip_entries = _load_all_data_containers_from_archives(van_obb, van_apk)
+    van_mb_headers: dict[tuple[str, str], dict[int, tuple[int, int, int, int]]] = {}
+
+    for key, vbytes in sorted(van_containers.items()):
+        _origin, rel_fn = key
+        if rel_fn.endswith(_NON_SERIALIZED_DATA_SUFFIXES) or rel_fn.endswith("/PlayerConnectionConfigFile"):
+            continue
+        env_v = UnityPy.load(vbytes)
+        if not env_v.files:
+            continue
+        sf_v = list(env_v.files.values())[0]
+        if not hasattr(sf_v, "objects"):
+            continue
+        mb_map: dict[int, tuple[int, int, int, int]] = {}
+        for pid, obj in sf_v.objects.items():
+            if int(obj.type) != 114 and obj.type.name != "MonoBehaviour":
+                continue
+            raw = bytes(obj.get_raw_data())
+            assert len(raw) >= 20, f"KİLİT-4 FAIL: Vanilla MonoBehaviour {key}:{pid} raw length {len(raw)} < 20!"
+            gfid, gpid, _en, sfid, spid = struct.unpack_from("<iiIii", raw, 0)
+            mb_map[int(pid)] = (int(gfid), int(gpid), int(sfid), int(spid))
+        van_mb_headers[key] = mb_map
+
+    total_van_mbs = sum(len(m) for m in van_mb_headers.values())
+    assert len(van_mb_headers) >= 2234 and total_van_mbs == 24982, (
+        f"KİLİT-4 FAIL: Unexpected vanilla MonoBehaviour baseline inventory "
+        f"(serialized_files={len(van_mb_headers)}, total_mb={total_van_mbs}, expected >=2234 & 24982)!"
+    )
+    _VANILLA_MB_LOCK_BASELINE_CACHE = (van_containers, van_mb_headers, van_zip_entries)
+    return _VANILLA_MB_LOCK_BASELINE_CACHE
+
+
+def verify_all_containers_monobehaviour_mscript_lock(obb_path: Path, apk_path: Path) -> dict:
+    """KİLİT-4 (`phase >= 6`): Scan all `assets/bin/Data/*` Unity containers across pure vanilla OBB + APK
+    and packed `obb_path` + `apk_path` (`2,234+` serialized Unity containers / `2,254` logical Data entries /
+    `24,982` `MonoBehaviour` objects). Fast-paths byte-identical containers (`vbytes == mbytes`) and opens
+    every modified container with `UnityPy.load` to enforce 0 drift on the first 20-byte header
+    `(m_GameObject.m_FileID, m_GameObject.m_PathID, m_Script.m_FileID, m_Script.m_PathID)` of every
+    vanilla `MonoBehaviour` (`class_id == 114`).
+    """
+    obb_p = Path(obb_path).resolve()
+    apk_p = Path(apk_path).resolve()
+    assert obb_p.is_file(), f"KİLİT-4 FAIL: Packed OBB not found: {obb_p}"
+    assert apk_p.is_file(), f"KİLİT-4 FAIL: Packed APK not found: {apk_p}"
+
+    van_containers, van_mb_headers, van_zip_entries = _get_vanilla_monobehaviour_lock_baseline()
+    mod_containers, mod_zip_entries = _load_all_data_containers_from_archives(obb_p, apk_p)
+
+    byte_identical_containers = 0
+    modified_containers_inspected = 0
+    verified_monobehaviours = 0
+    missing_containers: list[str] = []
+    drifted_containers: set[str] = set()
+    drifted_monobehaviours: list[dict] = []
+
+    for key, v_mbs in sorted(van_mb_headers.items()):
+        origin_tag, rel_fn = key
+        cont_label = f"{origin_tag}:{rel_fn}"
+        vbytes = van_containers[key]
+        mbytes = mod_containers.get(key)
+        if mbytes is None:
+            missing_containers.append(cont_label)
+            drifted_containers.add(cont_label)
+            for pid, exp_hdr in sorted(v_mbs.items()):
+                drifted_monobehaviours.append({
+                    "container": cont_label,
+                    "path_id": pid,
+                    "expected": exp_hdr,
+                    "actual": "MISSING_CONTAINER",
+                })
+            continue
+
+        if vbytes == mbytes:
+            byte_identical_containers += 1
+            verified_monobehaviours += len(v_mbs)
+            continue
+
+        modified_containers_inspected += 1
+        env_m = UnityPy.load(mbytes)
+        if not env_m.files:
+            drifted_containers.add(cont_label)
+            for pid, exp_hdr in sorted(v_mbs.items()):
+                drifted_monobehaviours.append({
+                    "container": cont_label,
+                    "path_id": pid,
+                    "expected": exp_hdr,
+                    "actual": "UNPARSEABLE_CONTAINER",
+                })
+            continue
+
+        sf_m = list(env_m.files.values())[0]
+        m_mbs: dict[int, bytes] = {
+            int(pid): bytes(obj.get_raw_data())
+            for pid, obj in sf_m.objects.items()
+            if int(obj.type) == 114 or obj.type.name == "MonoBehaviour"
+        }
+
+        for pid, exp_hdr in sorted(v_mbs.items()):
+            raw_m = m_mbs.get(pid)
+            if raw_m is None or len(raw_m) < 20:
+                drifted_containers.add(cont_label)
+                drifted_monobehaviours.append({
+                    "container": cont_label,
+                    "path_id": pid,
+                    "expected": exp_hdr,
+                    "actual": "MISSING_MONOBEHAVIOUR" if raw_m is None else f"SHORT_RAW_{len(raw_m)}B",
+                })
+                continue
+            mg_fid, mg_pid, _m_en, ms_fid, ms_pid = struct.unpack_from("<iiIii", raw_m, 0)
+            got_hdr = (int(mg_fid), int(mg_pid), int(ms_fid), int(ms_pid))
+            if got_hdr != exp_hdr:
+                drifted_containers.add(cont_label)
+                drifted_monobehaviours.append({
+                    "container": cont_label,
+                    "path_id": pid,
+                    "expected": exp_hdr,
+                    "actual": got_hdr,
+                })
+            else:
+                verified_monobehaviours += 1
+
+    if missing_containers or drifted_monobehaviours:
+        preview_lines = [
+            f"{d['container']}:{d['path_id']} expected(go_fid,go_pid,sc_fid,sc_pid)={d['expected']} != got={d['actual']}"
+            for d in drifted_monobehaviours[:20]
+        ]
+        raise AssertionError(
+            f"KİLİT-4 FAIL (MonoBehaviour m_Script / m_GameObject Lock): "
+            f"{len(drifted_monobehaviours)} broken MonoBehaviour(s) across {len(drifted_containers)} container(s) "
+            f"(missing_containers={len(missing_containers)})!\n  - "
+            + "\n  - ".join(preview_lines)
+        )
+
+    assert verified_monobehaviours == 24982, (
+        f"KİLİT-4 FAIL: Expected 24,982 verified vanilla MonoBehaviours, got {verified_monobehaviours}!"
+    )
+    return {
+        "status": "PASS",
+        "vanilla_zip_data_entries": van_zip_entries,
+        "packed_zip_data_entries": mod_zip_entries,
+        "logical_data_containers_scanned": len(van_containers),
+        "serialized_unity_containers_scanned": len(van_mb_headers),
+        "byte_identical_containers": byte_identical_containers,
+        "modified_containers_inspected": modified_containers_inspected,
+        "total_monobehaviours_verified": verified_monobehaviours,
+        "drifted_containers_count": 0,
+        "drifted_monobehaviours_count": 0,
+    }
+
+
+def _ngui_convert_to_pixels_rect(
+    rect: dict,
+    tex_w: int,
+    tex_h: int,
+    m_coordinates: int,
+) -> tuple[int, int, int, int]:
+    """Exact `NGUIMath.ConvertToPixels` top-down pixel crop `(x0, y0, x1, y1)`."""
+    x = float(rect["x"])
+    y = float(rect["y"])
+    w = float(rect["width"])
+    h = float(rect["height"])
+    if int(m_coordinates) == 1:
+        x0 = int(round(x * tex_w))
+        x1 = int(round((x + w) * tex_w))
+        y0 = int(round((1.0 - (y + h)) * tex_h))
+        y1 = int(round((1.0 - y) * tex_h))
+    else:
+        x0 = int(round(x))
+        x1 = int(round(x + w))
+        y0 = int(round(y))
+        y1 = int(round(y + h))
+    return (
+        max(0, min(tex_w, x0)),
+        max(0, min(tex_h, y0)),
+        max(0, min(tex_w, x1)),
+        max(0, min(tex_h, y1)),
+    )
+
+
+def verify_24_ui_atlases_sprite_alpha_iou_gate(
+    packed: ObbDecodedTextureReader,
+    vanilla: ObbDecodedTextureReader | None = None,
+) -> dict:
+    """KİLİT-2 (`phase >= 6`): Decode all `24/24` unique UIAtlas textures outside `map/map1..6`
+    (`13` `mCoordinates == 0` + `11` `mCoordinates == 1`: `achievements`, `flags`, `loader`,
+    `multiplayer`, `onedayheroes`, `skills`, `units`, `villages`, `windefeat`, `menumapicons`, `tree`,
+    `heroes`, `ingame`, `inmenu`, `interface`, `lang/de`, `lang/en`, `lang/fr`, `lang/pt`, `lang/ru`,
+    `lang/sp`, `lang/tr`, `shop`, `upgradesunit`) from both vanilla OBB and packed OBB, crop every
+    sprite via exact `NGUIMath.ConvertToPixels`, and enforce zero emptied/clipped sprites plus
+    alpha IoU / vanilla-recall & centroid/bounding-box coverage.
+    """
+    owns_packed = False
+    owns_vanilla = False
+    packed_reader: ObbDecodedTextureReader
+    vanilla_reader: ObbDecodedTextureReader
+
+    if isinstance(packed, ObbDecodedTextureReader):
+        packed_reader = packed
+    else:
+        packed_reader = ObbDecodedTextureReader(Path(packed).resolve(), DEFAULT_APK.resolve())
+        owns_packed = True
+
+    if vanilla is not None:
+        if isinstance(vanilla, ObbDecodedTextureReader):
+            vanilla_reader = vanilla
+        else:
+            vanilla_reader = ObbDecodedTextureReader(Path(vanilla).resolve(), DEFAULT_APK.resolve())
+            owns_vanilla = True
+    else:
+        vanilla_reader = ObbDecodedTextureReader(resolve_default_obb().resolve(), DEFAULT_APK.resolve())
+        owns_vanilla = True
+
+    try:
+        atlas_lock_path = DEFAULT_BUILD / "atlas_uv_lock.json"
+        assert atlas_lock_path.is_file(), f"KİLİT-2 FAIL: Missing {atlas_lock_path}!"
+        atlas_locks = json.loads(atlas_lock_path.read_text(encoding="utf-8"))["atlases"]
+
+        refs_dir = DEFAULT_BUILD / "refs"
+        ui_nodes = None
+        if refs_dir.is_dir():
+            gen = TypeTreeGenerator("4.3.3f1")
+            for dll in sorted(refs_dir.glob("*.dll")):
+                gen.load_dll(dll.read_bytes())
+            ui_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UIAtlas")
+
+        selected_atlases: list[tuple[str, str, dict]] = []
+        for ak, av in sorted(atlas_locks.items()):
+            if not ak.startswith("data/atlases/staticatlasesprefabs/"):
+                continue
+            if ak.startswith("data/atlases/staticatlasesprefabs/map/map"):
+                continue
+            if ak == "data/atlases/staticatlasesprefabs/lang":
+                # Shared texture `sharedassets4.assets:10` is canonically covered by `lang/ru` (`24` unique textures).
+                continue
+            short = ak.replace("data/atlases/staticatlasesprefabs/", "")
+            selected_atlases.append((ak, short, av))
+
+        assert len(selected_atlases) == 24, (
+            f"KİLİT-2 FAIL: Expected 24 unique UIAtlases outside map/map1..6, got {len(selected_atlases)}!"
+        )
+        m0_count = sum(1 for _, _, av in selected_atlases if int(av["mCoordinates"]) == 0)
+        m1_count = sum(1 for _, _, av in selected_atlases if int(av["mCoordinates"]) == 1)
+        assert m0_count == 13 and m1_count == 11, (
+            f"KİLİT-2 FAIL: Expected 13 mCoordinates==0 and 11 mCoordinates==1 UIAtlases, got {m0_count} and {m1_count}!"
+        )
+
+        passed_atlases: list[str] = []
+        failed_atlases: dict[str, list[str]] = {}
+        per_atlas_summary: dict[str, dict] = {}
+        total_active_sprites_checked = 0
+        total_glyph_sheets_checked = 0
+
+        for ak, short, av in selected_atlases:
+            m_coord = int(av["mCoordinates"])
+            sprites_list = av["sprites"]
+
+            if ui_nodes is not None:
+                sf_mb = packed_reader.get_serialized_file(av["mb_origin"], av["mb_file"])
+                assert int(av["mb_pathID"]) in sf_mb.objects, (
+                    f"KİLİT-2 FAIL: UIAtlas MonoBehaviour missing for {short} ({av['mb_file']}:{av['mb_pathID']})!"
+                )
+                live_tt = sf_mb.objects[int(av["mb_pathID"])].read_typetree(ui_nodes)
+                if int(live_tt.get("mCoordinates", m_coord)) != m_coord:
+                    failed_atlases.setdefault(short, []).append(
+                        f"UIAtlas.mCoordinates drifted ({live_tt.get('mCoordinates')} != {m_coord})"
+                    )
+                if live_tt.get("sprites") != sprites_list:
+                    failed_atlases.setdefault(short, []).append("UIAtlas.sprites UV/border/padding drifted from lock")
+
+            van_rgba = vanilla_reader.decode_texture2d(av["tex_origin"], av["tex_file"], int(av["tex_pathID"]))
+            mod_rgba = packed_reader.decode_texture2d(av["tex_origin"], av["tex_file"], int(av["tex_pathID"]))
+            if mod_rgba.shape != van_rgba.shape:
+                failed_atlases[short] = [
+                    f"Texture dimension mismatch: mod={mod_rgba.shape} != van={van_rgba.shape}"
+                ]
+                continue
+
+            th, tw = van_rgba.shape[:2]
+            atlas_errors: list[str] = list(failed_atlases.get(short, []))
+            checked_in_atlas = 0
+            min_iou_or_recall = 1.0
+            max_centroid_shift = 0.0
+
+            for sp in sprites_list:
+                sname = str(sp["name"])
+                nl = sname.lower()
+                if nl == "empty":
+                    continue
+                x0, y0, x1, y1 = _ngui_convert_to_pixels_rect(sp["outer"], tw, th, m_coord)
+                if x1 <= x0 or y1 <= y0:
+                    continue
+
+                van_crop = van_rgba[y0:y1, x0:x1]
+                mod_crop = mod_rgba[y0:y1, x0:x1]
+                van_fg = van_crop[..., 3] > 16
+                van_sum = int(van_fg.sum())
+                if van_sum < 24:
+                    continue
+
+                mod_fg = mod_crop[..., 3] > 16
+                mod_sum = int(mod_fg.sum())
+
+                if sname in _UIATLAS_GLYPH_SHEET_NAMES:
+                    total_glyph_sheets_checked += 1
+                    checked_in_atlas += 1
+                    glyph_floor = max(12, int(0.30 * van_sum))
+                    if mod_sum < glyph_floor:
+                        atlas_errors.append(
+                            f"{sname} (BMFont sheet): mod_fg={mod_sum} < {glyph_floor} (0.30*van_fg={van_sum})"
+                        )
+                    continue
+
+                total_active_sprites_checked += 1
+                checked_in_atlas += 1
+
+                floor_mult = 0.30 if nl in _UIATLAS_SPARSE_FLOOR_SPRITES else 0.35
+                fg_floor = max(12, int(floor_mult * van_sum))
+                sp_reasons: list[str] = []
+                if mod_sum < fg_floor:
+                    sp_reasons.append(f"mod_fg={mod_sum} < {fg_floor} ({floor_mult:.2f}*van_fg={van_sum})")
+
+                if mod_sum == 0:
+                    min_iou_or_recall = 0.0
+                    max_centroid_shift = max(max_centroid_shift, 1.0)
+                    atlas_errors.append(f"{sname} [{x0}:{x1},{y0}:{y1}]: " + "; ".join(sp_reasons))
+                    continue
+
+                sh, sw = max(1, y1 - y0), max(1, x1 - x0)
+                inter = int((van_fg & mod_fg).sum())
+                union = int((van_fg | mod_fg).sum())
+                iou = inter / float(max(1, union))
+                recall = inter / float(max(1, van_sum))
+                best_overlap = max(iou, recall)
+                min_iou_or_recall = min(min_iou_or_recall, best_overlap)
+
+                vy, vx = np.nonzero(van_fg)
+                my, mx = np.nonzero(mod_fg)
+                cdist = math.hypot(
+                    (float(mx.mean()) - float(vx.mean())) / sw,
+                    (float(my.mean()) - float(vy.mean())) / sh,
+                )
+                max_centroid_shift = max(max_centroid_shift, cdist)
+
+                vb_x0, vb_x1 = float(vx.min()) / sw, float(vx.max() + 1) / sw
+                vb_y0, vb_y1 = float(vy.min()) / sh, float(vy.max() + 1) / sh
+                mb_x0, mb_x1 = float(mx.min()) / sw, float(mx.max() + 1) / sw
+                mb_y0, mb_y1 = float(my.min()) / sh, float(my.max() + 1) / sh
+                vbw = max(1.0 / sw, vb_x1 - vb_x0)
+                vbh = max(1.0 / sh, vb_y1 - vb_y0)
+                mbw = max(0.0, mb_x1 - mb_x0)
+                mbh = max(0.0, mb_y1 - mb_y0)
+                b_inter = max(0.0, min(vb_x1, mb_x1) - max(vb_x0, mb_x0)) * max(
+                    0.0, min(vb_y1, mb_y1) - max(vb_y0, mb_y0)
+                )
+                bbox_iou = b_inter / max(1e-6, vbw * vbh + mbw * mbh - b_inter)
+
+                if cdist > 0.14:
+                    sp_reasons.append(f"centroid_shift={cdist:.3f} > 0.140")
+
+                if nl in _UIATLAS_BESPOKE_REDRAWN_SPRITES:
+                    if best_overlap < 0.20:
+                        sp_reasons.append(f"max(iou={iou:.3f}, recall={recall:.3f}) < 0.200")
+                    if bbox_iou < 0.30:
+                        sp_reasons.append(f"bbox_iou={bbox_iou:.3f} < 0.300")
+                    if mbw < 0.38 * vbw or mbh < 0.38 * vbh:
+                        sp_reasons.append(f"bbox_span=({mbw / vbw:.2f},{mbh / vbh:.2f}) < 0.38")
+                else:
+                    if best_overlap < 0.55:
+                        sp_reasons.append(f"max(iou={iou:.3f}, recall={recall:.3f}) < 0.550")
+                    if mbw < 0.55 * vbw or mbh < 0.55 * vbh:
+                        sp_reasons.append(f"bbox_span=({mbw / vbw:.2f},{mbh / vbh:.2f}) < 0.55")
+
+                if sp_reasons:
+                    atlas_errors.append(f"{sname} [{x0}:{x1},{y0}:{y1}]: " + "; ".join(sp_reasons))
+
+            per_atlas_summary[short] = {
+                "mCoordinates": m_coord,
+                "checked_sprites": checked_in_atlas,
+                "failed_sprites": len(atlas_errors),
+                "min_max_iou_or_recall": round(min_iou_or_recall, 4),
+                "max_centroid_shift": round(max_centroid_shift, 4),
+                "status": "FAIL" if atlas_errors else "PASS",
+            }
+            if atlas_errors:
+                failed_atlases[short] = atlas_errors
+            else:
+                passed_atlases.append(short)
+
+        if failed_atlases:
+            detail_lines = [
+                f"{ashort} (mCoordinates={per_atlas_summary.get(ashort, {}).get('mCoordinates')}, "
+                f"{len(errs)} broken sprite(s)): {errs[0]}"
+                for ashort, errs in sorted(failed_atlases.items())
+            ]
+            raise AssertionError(
+                f"KİLİT-2 FAIL (24/24 UIAtlas Sprite Alpha-IoU & ConvertToPixels Gate): "
+                f"{len(failed_atlases)}/24 UIAtlas(es) FAILED ({sorted(failed_atlases.keys())}), "
+                f"{len(passed_atlases)}/24 PASSED ({passed_atlases})!\n  - "
+                + "\n  - ".join(detail_lines)
+            )
+
+        return {
+            "status": "PASS",
+            "total_ui_atlases_verified": len(selected_atlases),
+            "mcoordinates_0_atlases_verified": m0_count,
+            "mcoordinates_1_atlases_verified": m1_count,
+            "passed_atlases_count": len(passed_atlases),
+            "failed_atlases_count": 0,
+            "passed_atlases": passed_atlases,
+            "active_non_glyph_sprites_verified": total_active_sprites_checked,
+            "bmfont_glyph_sheets_verified": total_glyph_sheets_checked,
+            "atlases": per_atlas_summary,
+        }
+    finally:
+        if owns_packed:
+            packed_reader.close()
+        if owns_vanilla:
+            vanilla_reader.close()
+
+
+def _unpack_unity4_rgba_u32(rgba_u32: int) -> tuple[int, int, int, int, str]:
+    val = int(rgba_u32) & 0xFFFFFFFF
+    r = val & 0xFF
+    g = (val >> 8) & 0xFF
+    b = (val >> 16) & 0xFF
+    a = (val >> 24) & 0xFF
+    return r, g, b, a, f"#{r:02X}{g:02X}{b:02X}"
+
+
+def _check_loading_screen_rgb_violations(r: int, g: int, b: int) -> list[str]:
+    reasons: list[str] = []
+    if b > r + 20 and b > 90:
+        reasons.append(f"electric_blue_cyan(R={r},G={g},B={b}: B>R+20 & B>90)")
+    if g > r + 25 or (g > 220 and b < 35 and r < 235):
+        reasons.append(f"neon_green_lime(R={r},G={g},B={b})")
+    return reasons
+
+
+def _parse_uifilledsprite_raw_color_and_sprite(raw: bytes) -> tuple[tuple[int, int, int, int], str, str]:
+    """Parse `(R, G, B, A)` (`0..255` from `mColor` floats) and `mSpriteName` from Unity 4 `UIFilledSprite` raw bytes."""
+    assert len(raw) >= 56, f"KİLİT-1 FAIL: UIFilledSprite raw payload too short ({len(raw)} B)!"
+    name_len = struct.unpack_from("<I", raw, 20)[0]
+    off = 24 + ((name_len + 3) & ~3)
+    assert off + 52 <= len(raw), f"KİLİT-1 FAIL: UIFilledSprite offset overflow (off={off}, len={len(raw)})!"
+    rf, gf, bf, af = struct.unpack_from("<ffff", raw, off + 16)
+    slen = struct.unpack_from("<I", raw, off + 48)[0]
+    assert off + 52 + slen <= len(raw), f"KİLİT-1 FAIL: UIFilledSprite spriteName overflow!"
+    sprite_name = raw[off + 52 : off + 52 + slen].decode("utf-8", errors="replace")
+    r_u8 = int(round(min(1.0, max(0.0, float(rf))) * 255.0))
+    g_u8 = int(round(min(1.0, max(0.0, float(gf))) * 255.0))
+    b_u8 = int(round(min(1.0, max(0.0, float(bf))) * 255.0))
+    a_u8 = int(round(min(1.0, max(0.0, float(af))) * 255.0))
+    return (r_u8, g_u8, b_u8, a_u8), f"#{r_u8:02X}{g_u8:02X}{b_u8:02X}", sprite_name
+
+
+def _decode_apk_sa0_tex2_via_texture2ddecoder(apk_path: Path) -> tuple[np.ndarray, dict]:
+    """Decode `APK:assets/bin/Data/sharedassets0.assets:2` (`500x500`) directly from APK binary via `texture2ddecoder`."""
+    with zipfile.ZipFile(apk_path, "r") as za:
+        assert "assets/bin/Data/sharedassets0.assets" in za.namelist(), (
+            f"KİLİT-1 FAIL: assets/bin/Data/sharedassets0.assets missing in {apk_path}!"
+        )
+        sa0_bytes = za.read("assets/bin/Data/sharedassets0.assets")
+
+    env_sa0 = UnityPy.load(sa0_bytes)
+    sf_sa0 = list(env_sa0.files.values())[0]
+    assert 2 in sf_sa0.objects and sf_sa0.objects[2].type.name == "Texture2D", (
+        f"KİLİT-1 FAIL: Texture2D sharedassets0.assets:2 (500x500) missing in {apk_path}!"
+    )
+    tt = sf_sa0.objects[2].read_typetree()
+    w = int(tt["m_Width"])
+    h = int(tt["m_Height"])
+    fmt = int(tt["m_TextureFormat"])
+    is_readable = bool(tt.get("m_IsReadable", False))
+    tex_name = str(tt.get("m_Name", ""))
+    raw = bytes(tt["image data"])
+    assert raw, "KİLİT-1 FAIL: Empty image data on APK sharedassets0.assets:2 (500x500)!"
+
+    bw = max(1, (w + 3) // 4)
+    bh = max(1, (h + 3) // 4)
+    if fmt == int(TextureFormat.ETC_RGB4):
+        bgra = np.frombuffer(texture2ddecoder.decode_etc1(raw[: bw * bh * 8], w, h), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+    elif fmt == int(TextureFormat.ETC2_RGB):
+        bgra = np.frombuffer(texture2ddecoder.decode_etc2(raw[: bw * bh * 8], w, h), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+    elif fmt == int(TextureFormat.ETC2_RGBA8):
+        bgra = np.frombuffer(texture2ddecoder.decode_etc2a8(raw[: bw * bh * 16], w, h), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+    elif fmt == int(TextureFormat.ATC_RGB4):
+        bgra = np.frombuffer(texture2ddecoder.decode_atc_rgb4(raw[: bw * bh * 8], w, h), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+    elif fmt == int(TextureFormat.ATC_RGBA8):
+        bgra = np.frombuffer(texture2ddecoder.decode_atc_rgba8(raw[: bw * bh * 16], w, h), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+    elif fmt == int(TextureFormat.RGBA32):
+        rgba = np.frombuffer(raw[: w * h * 4], dtype=np.uint8).reshape(h, w, 4)[::-1, :, :].copy()
+    elif fmt == int(TextureFormat.RGB24):
+        rgb_td = np.frombuffer(raw[: w * h * 3], dtype=np.uint8).reshape(h, w, 3)[::-1, :, :]
+        rgba = np.dstack([rgb_td, np.full((h, w), 255, dtype=np.uint8)])
+    elif fmt == int(TextureFormat.ARGB32):
+        argb = np.frombuffer(raw[: w * h * 4], dtype=np.uint8).reshape(h, w, 4)[::-1, :, :]
+        rgba = argb[:, :, [1, 2, 3, 0]].copy()
+    else:
+        bgra = np.frombuffer(texture2ddecoder.decode_pvrtc(raw, w, h, False), dtype=np.uint8).reshape(h, w, 4)
+        rgba = bgra[::-1, :, [2, 1, 0, 3]].copy()
+
+    try:
+        fmt_name = TextureFormat(fmt).name
+    except Exception:
+        fmt_name = f"FMT_{fmt}"
+    meta = {
+        "name": tex_name,
+        "width": w,
+        "height": h,
+        "format_id": fmt,
+        "format": fmt_name,
+        "is_readable": is_readable,
+        "data_len": len(raw),
+    }
+    return rgba, meta
+
+
+def verify_level3_and_sa0_loading_screen_palette(obb_path: Path, apk_path: Path) -> dict:
+    """KİLİT-1 (`phase >= 6`): Verify loading-screen (`level3` + `APK:sharedassets0.assets:2`) Eclipse palette:
+      1. In packed OBB `assets/bin/Data/level3`, inspect `PS:111` (`FireRed`), `PS:112` (`End`),
+         `PS:113` (`FireBlue`), `PS:114` (`Back`) (`InitialModule.startColor` `minColor`/`maxColor`/`maxGradient`
+         and active `ColorModule.gradient.maxGradient` `key0..m_NumColorKeys-1`) plus `MB:128` & `MB:156`
+         (`waitingProgress` `UIFilledSprite`) for 0 electric blue/cyan (`B > R + 20` & `B > 90`) and
+         0 neon green/lime (`G > R + 25` or `(G > 220 and B < 35 and R < 235)`).
+      2. Decode packed APK `assets/bin/Data/sharedassets0.assets:2` (`500x500`) directly from APK binary via
+         `texture2ddecoder` and verify `m_IsReadable == False`, `purple_magenta_ratio == 0.0`, and `cyan_neon_ratio == 0.0`.
+    """
+    obb_p = Path(obb_path).resolve()
+    apk_p = Path(apk_path).resolve()
+    assert obb_p.is_file(), f"KİLİT-1 FAIL: Packed OBB not found: {obb_p}"
+    assert apk_p.is_file(), f"KİLİT-1 FAIL: Packed APK not found: {apk_p}"
+
+    failures: list[str] = []
+    ps_reports: dict[str, dict] = {}
+    mb_reports: dict[str, dict] = {}
+
+    expected_ps: tuple[tuple[int, str], ...] = (
+        (111, "FireRed"),
+        (112, "End"),
+        (113, "FireBlue"),
+        (114, "Back"),
+    )
+
+    with ObbDecodedTextureReader(obb_p, apk_p) as packed:
+        sf_l3 = packed.get_serialized_file("OBB", "level3")
+        gos_l3 = {
+            int(pid): str(o.read_typetree().get("m_Name", ""))
+            for pid, o in sf_l3.objects.items()
+            if o.type.name == "GameObject"
+        }
+
+        for ps_pid, exp_go_name in expected_ps:
+            if ps_pid not in sf_l3.objects or sf_l3.objects[ps_pid].type.name != "ParticleSystem":
+                failures.append(f"level3 PS:{ps_pid} ({exp_go_name}) missing or not ParticleSystem")
+                continue
+            tt_ps = sf_l3.objects[ps_pid].read_typetree()
+            go_name = gos_l3.get(int(tt_ps["m_GameObject"]["m_PathID"]), exp_go_name)
+            sc = tt_ps["InitialModule"]["startColor"]
+            cm = tt_ps["ColorModule"]
+
+            checked_swatches: list[tuple[str, tuple[int, int, int, int, str]]] = [
+                ("InitialModule.startColor.minColor", _unpack_unity4_rgba_u32(sc["minColor"]["rgba"])),
+                ("InitialModule.startColor.maxColor", _unpack_unity4_rgba_u32(sc["maxColor"]["rgba"])),
+            ]
+            sc_max_g = sc["maxGradient"]
+            sc_num_k = max(1, min(8, int(sc_max_g.get("m_NumColorKeys", 2))))
+            for ki in range(sc_num_k):
+                checked_swatches.append((
+                    f"InitialModule.startColor.maxGradient.key{ki}",
+                    _unpack_unity4_rgba_u32(sc_max_g[f"key{ki}"]["rgba"]),
+                ))
+            if int(sc.get("minMaxState", 0)) == 3:
+                sc_min_g = sc["minGradient"]
+                sc_min_nk = max(1, min(8, int(sc_min_g.get("m_NumColorKeys", 2))))
+                for ki in range(sc_min_nk):
+                    checked_swatches.append((
+                        f"InitialModule.startColor.minGradient.key{ki}",
+                        _unpack_unity4_rgba_u32(sc_min_g[f"key{ki}"]["rgba"]),
+                    ))
+
+            cm_enabled = bool(cm.get("enabled", False))
+            if cm_enabled:
+                cm_grad = cm["gradient"]
+                cm_state = int(cm_grad.get("minMaxState", 1))
+                if cm_state in (0, 2):
+                    checked_swatches.append((
+                        "ColorModule.gradient.minColor",
+                        _unpack_unity4_rgba_u32(cm_grad["minColor"]["rgba"]),
+                    ))
+                    checked_swatches.append((
+                        "ColorModule.gradient.maxColor",
+                        _unpack_unity4_rgba_u32(cm_grad["maxColor"]["rgba"]),
+                    ))
+                cm_max_g = cm_grad["maxGradient"]
+                cm_num_k = max(1, min(8, int(cm_max_g.get("m_NumColorKeys", 2))))
+                for ki in range(cm_num_k):
+                    checked_swatches.append((
+                        f"ColorModule.gradient.maxGradient.key{ki}",
+                        _unpack_unity4_rgba_u32(cm_max_g[f"key{ki}"]["rgba"]),
+                    ))
+                if cm_state == 3:
+                    cm_min_g = cm_grad["minGradient"]
+                    cm_min_nk = max(1, min(8, int(cm_min_g.get("m_NumColorKeys", 2))))
+                    for ki in range(cm_min_nk):
+                        checked_swatches.append((
+                            f"ColorModule.gradient.minGradient.key{ki}",
+                            _unpack_unity4_rgba_u32(cm_min_g[f"key{ki}"]["rgba"]),
+                        ))
+
+            ps_swatch_hex: dict[str, str] = {}
+            for sw_label, (r, g, b, _a, hex_s) in checked_swatches:
+                ps_swatch_hex[sw_label] = hex_s
+                v_reasons = _check_loading_screen_rgb_violations(r, g, b)
+                if v_reasons:
+                    failures.append(f"level3 PS:{ps_pid} ({go_name}) {sw_label}={hex_s}: {', '.join(v_reasons)}")
+
+            ps_reports[f"PS:{ps_pid}:{go_name}"] = {
+                "color_module_enabled": cm_enabled,
+                "swatches": ps_swatch_hex,
+            }
+
+        for mb_pid in (128, 156):
+            if mb_pid not in sf_l3.objects or (
+                int(sf_l3.objects[mb_pid].type) != 114 and sf_l3.objects[mb_pid].type.name != "MonoBehaviour"
+            ):
+                failures.append(f"level3 MB:{mb_pid} (waitingProgress) missing or not MonoBehaviour")
+                continue
+            raw_mb = bytes(sf_l3.objects[mb_pid].get_raw_data())
+            (r_u8, g_u8, b_u8, a_u8), hex_mb, sp_name = _parse_uifilledsprite_raw_color_and_sprite(raw_mb)
+            if sp_name != "waitingProgress":
+                failures.append(f"level3 MB:{mb_pid} mSpriteName={sp_name!r} != 'waitingProgress'")
+            v_reasons = _check_loading_screen_rgb_violations(r_u8, g_u8, b_u8)
+            if v_reasons:
+                failures.append(f"level3 MB:{mb_pid} ({sp_name}) mColor={hex_mb}: {', '.join(v_reasons)}")
+            mb_reports[f"MB:{mb_pid}"] = {
+                "sprite_name": sp_name,
+                "rgba_u8": [r_u8, g_u8, b_u8, a_u8],
+                "hex": hex_mb,
+            }
+
+    sa0_rgba, sa0_meta = _decode_apk_sa0_tex2_via_texture2ddecoder(apk_p)
+    sa0_hsv = scan_rgba_array_hsv(sa0_rgba)
+    if sa0_meta["is_readable"] is not False:
+        failures.append(f"APK sharedassets0.assets:2 ({sa0_meta['name']}) m_IsReadable must be False, got True")
+    if sa0_hsv["purple_magenta_ratio"] != 0.0:
+        failures.append(
+            f"APK sharedassets0.assets:2 ({sa0_meta['name']}) purple_magenta_ratio={sa0_hsv['purple_magenta_ratio']} != 0.0"
+        )
+    if sa0_hsv["cyan_neon_ratio"] != 0.0:
+        failures.append(
+            f"APK sharedassets0.assets:2 ({sa0_meta['name']}) cyan_neon_ratio={sa0_hsv['cyan_neon_ratio']} != 0.0"
+        )
+
+    if failures:
+        raise AssertionError(
+            f"KİLİT-1 FAIL (level3 ParticleSystem/waitingProgress & APK sa0:2 Loading Screen Palette Gate — "
+            f"{len(failures)} violation(s)):\n  - "
+            + "\n  - ".join(failures)
+        )
+
+    return {
+        "status": "PASS",
+        "level3_particle_systems": ps_reports,
+        "level3_waiting_progress_sprites": mb_reports,
+        "apk_sa0_tex2_500x500": {
+            **sa0_meta,
+            **sa0_hsv,
+        },
+    }
+
+
 def verify_kilit1_visual(
     tokens: dict,
     manifest: dict,
@@ -4902,6 +5675,7 @@ def verify_kilit1_visual(
     faz5_visual_report: dict | None = None
     faz6_map3_report: dict | None = None
     faz6_cinematics_k1_report: dict | None = None
+    faz6_loading_palette_k1_report: dict | None = None
 
     if phase >= 1:
         scanned_pngs, preview_png_details = verify_preview_png_sheets(assets_out, phase)
@@ -5014,14 +5788,15 @@ def verify_kilit1_visual(
                         packed, build_dir, apk_path=apk_path
                     )
                 if phase >= 6:
-                    with ObbDecodedTextureReader(resolve_default_obb(), apk_path.resolve()) as van_reader:
+                    with ObbDecodedTextureReader(resolve_default_obb(), DEFAULT_APK.resolve()) as van_reader:
                         faz6_map3_report = verify_faz6_map3_portal_no_box_wall(packed, van_reader)
                     faz6_cinematics_k1_report = verify_faz6_cinematics_codec_and_palette(obb_path)
+                    faz6_loading_palette_k1_report = verify_level3_and_sa0_loading_screen_palette(obb_path, apk_path)
 
     if phase >= 6:
         gate_title = (
-            "KİLİT-1 (Faz 6 Görsel & Sinematik Anayasa, map3 Portal MAE <= 12.0, 4 MP4 H.264 Baseline/+faststart/<=0.5% Mor HSV, "
-            "map1..6 Dikiş, 35/35 Harita %10-25 T4M Zemin & %0 Yasak Doku HSV)"
+            "KİLİT-1 (Faz 6 Görsel & Sinematik Anayasa, level3 & sa0:2 Yükleme Paleti, map3 Portal MAE <= 12.0, "
+            "4 MP4 H.264 Baseline/+faststart/<=0.5% Mor HSV, map1..6 Dikiş, 35/35 Harita %10-25 T4M Zemin & %0 Yasak Doku HSV)"
         )
     elif phase >= 5:
         gate_title = (
@@ -5059,6 +5834,8 @@ def verify_kilit1_visual(
         res["faz6_map3_portal_no_box_wall"] = faz6_map3_report
     if faz6_cinematics_k1_report is not None:
         res["faz6_cinematics_codec_and_palette"] = faz6_cinematics_k1_report
+    if faz6_loading_palette_k1_report is not None:
+        res["faz6_level3_and_sa0_loading_palette"] = faz6_loading_palette_k1_report
     return res
 
 
@@ -5098,6 +5875,7 @@ def verify_kilit2_ui_ux(
     sa9_atlas0_kilit2: dict | None = None
     faz5_lock02_kilit2: dict | None = None
     faz6_cinematics_k2: dict | None = None
+    faz6_ui_atlases_24_iou_k2: dict | None = None
 
     if phase >= 1:
         atlas_locks = json.loads((build_dir / "atlas_uv_lock.json").read_text(encoding="utf-8"))["atlases"]
@@ -5230,9 +6008,12 @@ def verify_kilit2_ui_ux(
                 )
             if phase >= 6:
                 faz6_cinematics_k2 = verify_faz6_cinematics_codec_and_palette(obb_path)
+                with ObbDecodedTextureReader(resolve_default_obb().resolve(), DEFAULT_APK.resolve()) as van_k2:
+                    faz6_ui_atlases_24_iou_k2 = verify_24_ui_atlases_sprite_alpha_iou_gate(packed, van_k2)
 
     k2_gate_label = (
-        "KİLİT-2 (VETO-01 <=0.04, >=7.0:1 Kontrast, OBB <= 195.00 MiB, 26/26 ZIP_STORED, 4 MP4 +faststart/AAC-LC, 8 Dil & 1.730 BoxCollider)"
+        "KİLİT-2 (24/24 UIAtlas Sprite Alfa-IoU & ConvertToPixels, VETO-01 <=0.04, >=7.0:1 Kontrast, "
+        "OBB <= 195.00 MiB, 26/26 ZIP_STORED, 4 MP4 +faststart/AAC-LC, 8 Dil & 1.730 BoxCollider)"
         if phase >= 6
         else "KİLİT-2 (VETO-01 <=0.04, >=7.0:1 Kontrast, sa9:31 atlas0, 0px UV/BMGlyph Sapması, _gold>=148px, 8 Dil & 1.730 BoxCollider)"
     )
@@ -5253,6 +6034,8 @@ def verify_kilit2_ui_ux(
         res["faz5_lock02_budget_and_etc_rgb4"] = faz5_lock02_kilit2
     if faz6_cinematics_k2 is not None:
         res["faz6_cinematics_codec_and_palette"] = faz6_cinematics_k2
+    if faz6_ui_atlases_24_iou_k2 is not None:
+        res["faz6_24_ui_atlases_sprite_alpha_iou"] = faz6_ui_atlases_24_iou_k2
     return res
 
 
@@ -5747,6 +6530,7 @@ def verify_kilit4_canonical(
     )
     faz4_rm_keys_verified = 0
     faz5_geography_report: dict | None = None
+    all_mb_mscript_lock_report: dict | None = None
     managed_bak_files: list[str] = []
     if phase >= 1:
         with zipfile.ZipFile(apk_path, "r") as za:
@@ -5828,6 +6612,9 @@ def verify_kilit4_canonical(
     if phase >= 5:
         assert obb_path is not None and obb_path.is_file(), "KİLİT-4 FAIL: Missing packed OBB for Faz 5 geography check!"
         faz5_geography_report = verify_faz5_kilit4_geography_and_control_masks(obb_path, apk_path)
+    if phase >= 6:
+        assert obb_path is not None and obb_path.is_file(), "KİLİT-4 FAIL: Missing packed OBB for Faz 6 MonoBehaviour m_Script lock!"
+        all_mb_mscript_lock_report = verify_all_containers_monobehaviour_mscript_lock(obb_path, apk_path)
 
     zipalign = shutil.which("zipalign")
     apksigner = shutil.which("apksigner")
@@ -5858,8 +6645,8 @@ def verify_kilit4_canonical(
 
     if phase >= 6:
         gate_label = (
-            "KİLİT-4 (Managed 0 .dll.bak Hijyeni, 46 Sahne Sırası, 70/70 T4M Control MD5 Özdeşliği, "
-            "36 Sahne 0.000f Coğrafya Kilidi, mainData, MD5, zipalign & apksigner v1/v2/v3/v4)"
+            "KİLİT-4 (24.982 MonoBehaviour m_Script Kilidi, Managed 0 .dll.bak Hijyeni, 46 Sahne Sırası, "
+            "70/70 T4M Control MD5 Özdeşliği, 36 Sahne 0.000f Coğrafya Kilidi, mainData, MD5, zipalign & apksigner v1/v2/v3/v4)"
         )
     elif phase >= 5:
         gate_label = (
@@ -5894,6 +6681,8 @@ def verify_kilit4_canonical(
         res["zero_managed_bak_verified"] = (managed_bak_files == [])
     if faz5_geography_report is not None:
         res["faz5_geography_and_t4m_control_locks"] = faz5_geography_report
+    if all_mb_mscript_lock_report is not None:
+        res["all_containers_monobehaviour_mscript_lock"] = all_mb_mscript_lock_report
     return res
 
 

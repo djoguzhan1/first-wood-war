@@ -52,6 +52,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from tools.pipeline import faz1_ui_font_builder as f1
+from tools.pipeline import prefab_clr_specialist as pcs
 from tools.pipeline.etc1_codec_specialist import clamp_charcoal_warm_rgb
 from tools.pipeline.obb_pipeline import resolve_default_obb
 
@@ -136,19 +137,55 @@ class VanillaArchiveReader:
             return np.array(im.convert("RGB"), dtype=np.uint8)
 
 
+def _convert_ngui_rect_to_pixels(r: dict, tw: int, th: int, coords_mode: int) -> tuple[int, int, int, int]:
+    """Canonical `NGUIMath.ConvertToPixels` (`UIAtlas.mCoordinates == 1` OpenGL bottom-up `TexCoords` Y-flip)."""
+    if coords_mode == 1:
+        x0 = round(float(r["x"]) * tw)
+        x1 = round((float(r["x"]) + float(r["width"])) * tw)
+        y0 = round((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+        y1 = round((1.0 - float(r["y"])) * th)
+        if x1 == x0 and float(r["width"]) > 0.0:
+            x0 = math.floor(float(r["x"]) * tw)
+            x1 = math.ceil((float(r["x"]) + float(r["width"])) * tw)
+        if y1 == y0 and float(r["height"]) > 0.0:
+            y0 = math.floor((1.0 - (float(r["y"]) + float(r["height"]))) * th)
+            y1 = math.ceil((1.0 - float(r["y"])) * th)
+        rx, ry, rw, rh = x0, y0, x1 - x0, y1 - y0
+    else:
+        rx = round(float(r["x"]))
+        ry = round(float(r["y"]))
+        rw = round(float(r["width"]))
+        rh = round(float(r["height"]))
+    return rx, ry, rw, rh
+
+
 def sprite_pixel_rects(sp: dict, tw: int, th: int, coords_mode: int) -> tuple[tuple[int, int, int, int], tuple[int, int, int, int]]:
     o, inn = sp["outer"], sp["inner"]
-    if coords_mode == 1:
-        rx, ry = round(o["x"] * tw), round(o["y"] * th)
-        rw, rh = round(o["width"] * tw), round(o["height"] * th)
-        ix, iy = round(inn["x"] * tw), round(inn["y"] * th)
-        iw, ih = round(inn["width"] * tw), round(inn["height"] * th)
-    else:
-        rx, ry = round(o["x"]), round(o["y"])
-        rw, rh = round(o["width"]), round(o["height"])
-        ix, iy = round(inn["x"]), round(inn["y"])
-        iw, ih = round(inn["width"]), round(inn["height"])
-    return (rx, ry, rw, rh), (ix, iy, iw, ih)
+    return (
+        _convert_ngui_rect_to_pixels(o, tw, th, coords_mode),
+        _convert_ngui_rect_to_pixels(inn, tw, th, coords_mode),
+    )
+
+
+def _build_unity4_firstpass_nodes_map(apk_path: Path = VANILLA_APK) -> dict[str, object]:
+    """Build AssetRipper Unity 4 normalized TypeTreeNode definitions for `Assembly-CSharp-firstpass`
+    from pure Vanilla APK `Managed/*.dll` (excluding `FwwEnhanced.dll`, preferring `.bak` when present)
+    so `PPtr` `m_Script.m_PathID` (`SInt32`) never truncates to `m_PathID & 0xFF`.
+    """
+    gen_ar = TypeTreeGenerator("4.3.3f1", generator="AssetRipper")
+    with zipfile.ZipFile(apk_path, "r") as za:
+        names = sorted(za.namelist())
+        names_set = set(names)
+        for nm in names:
+            if nm.startswith("assets/bin/Data/Managed/") and nm.endswith(".dll") and not nm.endswith("FwwEnhanced.dll"):
+                bak = nm + ".bak"
+                gen_ar.load_dll(za.read(bak if bak in names_set else nm))
+    return {
+        cls_name: pcs._normalize_assetripper_nodes_for_unity4(
+            gen_ar.get_nodes("Assembly-CSharp-firstpass", cls_name)
+        )
+        for cls_name in ("UISprite", "UISlicedSprite", "UIFilledSprite", "UILabel", "UIDraggablePanel")
+    }
 
 
 # =============================================================================
@@ -1317,13 +1354,11 @@ def transform_faz2_all(vanilla: VanillaArchiveReader) -> dict:
     # -------------------------------------------------------------------------
     # F. Patch Scenes & Prefabs (`_gold = 999999` >= 148px, Passive IAP Cold Ash, `KİLİT-5` Tweeners/Buttons/Draggables)
     # -------------------------------------------------------------------------
-    gen = TypeTreeGenerator("4.3.3f1")
-    for dll in sorted((BUILD_DIR / "refs").glob("*.dll")):
-        if dll.name != "Assembly-UnityScript.dll":
-            gen.load_dll(dll.read_bytes())
-    sp_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UISprite")
-    ss_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UISlicedSprite")
-    drag_nodes = gen.get_nodes_up("Assembly-CSharp-firstpass", "UIDraggablePanel")
+    u4_nodes = _build_unity4_firstpass_nodes_map(VANILLA_APK)
+    sp_nodes = u4_nodes["UISprite"]
+    ss_nodes = u4_nodes["UISlicedSprite"]
+    drag_nodes = u4_nodes["UIDraggablePanel"]
+    lbl_nodes_l6 = u4_nodes["UILabel"]
 
     env_md = UnityPy.load((APK_DATA / "mainData").read_bytes())
     sf_md = list(env_md.files.values())[0]
@@ -1478,15 +1513,24 @@ def transform_faz2_all(vanilla: VanillaArchiveReader) -> dict:
             elif cls == "UIDraggablePanel":
                 tt = o.read_typetree(drag_nodes)
                 tt["momentumAmount"] = 22.0
-                o.save_typetree(tt, drag_nodes)
+                raw_before = bytes(o.get_raw_data())
+                raw_written = bytes(o.save_typetree(tt, drag_nodes))
+                assert bytes(o.get_raw_data())[:20] == raw_before[:20]
+                assert raw_written[:20] == raw_before[:20], (
+                    f"{fname}:{pid} UIDraggablePanel 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+                )
                 patched_draggables += 1
 
             elif fname == "level6" and cls == "UILabel" and "skills/" in gpth_l and "progress/header" in gpth_l:
-                lbl_nodes_l6 = gen.get_nodes_up("Assembly-CSharp-firstpass", "UILabel")
                 ltt = o.read_typetree(lbl_nodes_l6)
                 if ltt.get("mDepth", 0) < 8:
                     ltt["mDepth"] = 8
-                    o.save_typetree(ltt, lbl_nodes_l6)
+                    raw_before = bytes(o.get_raw_data())
+                    raw_written = bytes(o.save_typetree(ltt, lbl_nodes_l6))
+                    assert bytes(o.get_raw_data())[:20] == raw_before[:20]
+                    assert raw_written[:20] == raw_before[:20], (
+                        f"{fname}:{pid} UILabel 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+                    )
 
             elif cls in ("UISprite", "UISlicedSprite"):
                 nodes = ss_nodes if cls == "UISlicedSprite" else sp_nodes
@@ -1523,7 +1567,12 @@ def transform_faz2_all(vanilla: VanillaArchiveReader) -> dict:
                     changed = True
 
                 if changed:
-                    o.save_typetree(tt, nodes)
+                    raw_before = bytes(o.get_raw_data())
+                    raw_written = bytes(o.save_typetree(tt, nodes))
+                    assert bytes(o.get_raw_data())[:20] == raw_before[:20]
+                    assert raw_written[:20] == raw_before[:20], (
+                        f"{fname}:{pid} {cls} 20B header mismatch: {raw_written[:20]!r} != {raw_before[:20]!r}"
+                    )
 
         fpath.write_bytes(sf.save())
 
