@@ -5,7 +5,7 @@ using Mono.Cecil.Rocks;
 namespace ModPatcher;
 
 /// <summary>
-/// LOCK-03 Whitelisted Pure-Visual &amp; KİLİT-5 Kinetic IL Patches ("Tutulma &amp; İçten Yanma" — Katman A v2.4, Faz 1..4).
+/// LOCK-03 Whitelisted Pure-Visual &amp; KİLİT-5 Kinetic IL Patches ("Tutulma &amp; İçten Yanma" — Katman A v2.4, Faz 1..5).
 /// Zero touch to gameplay, economy, map logic, or any of the 31 VANILLA_GUARD_US methods.
 /// Strictly imports all types/methods from Unity 4 Mono 2.0 (mscorlib 2.0.5.0 / UnityEngine v4.3.3f1 / firstpass).
 /// </summary>
@@ -139,6 +139,11 @@ internal static class EclipseVisualPatches
 
         PatchUnitSpecialShowSpecial(module, vrefs);
         patched.Add("UnitSpecial.showSpecial");
+
+        // 14. Faz 5 Campaign Map Nodes (MenuPoints.setPointDisabled ldc.i4.2->0 + MenuPoints.showPointNew 1.54s / 1.035x)
+        PatchMenuPointsCampaignNodes(module);
+        patched.Add("MenuPoints.setPointDisabled");
+        patched.Add("MenuPoints.showPointNew");
 
         return patched;
     }
@@ -4385,6 +4390,90 @@ internal static class EclipseVisualPatches
         il.Append(lblRet);
         body.OptimizeMacros();
         showSpecial.Body = body;
+    }
+
+    // =========================================================================
+    // 14. Faz 5: MenuPoints Campaign Nodes (LOCK-01 Player 0 Disabled Ash & 0.65Hz Pulse)
+    // =========================================================================
+
+    private static void PatchMenuPointsCampaignNodes(ModuleDefinition module)
+    {
+        var mpType = FwwPatches.FindType(module, "MenuPoints");
+
+        // A. MenuPoints.setPointDisabled(Transform): setPointBackIcon(point, 2) -> setPointBackIcon(point, 0)
+        //    Eliminates enemy fire1player2 behind locked campaign nodes so locked nodes stay 0% emissive ("empty").
+        var setDisabled = FwwPatches.FindMethod(
+            mpType,
+            "setPointDisabled",
+            p => p.Count == 1 && p[0].ParameterType.Name == "Transform");
+
+        EditBody(setDisabled, (body, il) =>
+        {
+            var backCall = body.Instructions.FirstOrDefault(
+                ins => (ins.OpCode == OpCodes.Call || ins.OpCode == OpCodes.Callvirt)
+                    && ins.Operand is MethodReference mr
+                    && mr.Name == "setPointBackIcon"
+                    && mr.DeclaringType.Name == "MenuPoints")
+                ?? throw new InvalidOperationException("MenuPoints.setPointDisabled: setPointBackIcon call not found");
+
+            var argIns = backCall.Previous
+                ?? throw new InvalidOperationException("MenuPoints.setPointDisabled: missing playerId constant before setPointBackIcon");
+
+            bool isConst2 = argIns.OpCode == OpCodes.Ldc_I4_2
+                || (argIns.OpCode == OpCodes.Ldc_I4 && argIns.Operand is int iv && iv == 2)
+                || (argIns.OpCode == OpCodes.Ldc_I4_S && argIns.Operand is sbyte sv && sv == 2);
+            if (!isConst2)
+            {
+                throw new InvalidOperationException(
+                    $"MenuPoints.setPointDisabled: expected ldc.i4.2 before setPointBackIcon, got {argIns.OpCode} ({argIns.Operand})");
+            }
+
+            il.Replace(argIns, il.Create(OpCodes.Ldc_I4, 0));
+        });
+
+        // B. MenuPoints.showPointNew(Transform): TweenScale.Begin(go, 0.8f -> 1.54f, scale * (1.1f -> 1.035f))
+        //    Replaces cartoon 0.8s / 1.1x bounce with restrained 0.65 Hz (1.54s) / 1.035x crimson magma pulse.
+        var showNew = FwwPatches.FindMethod(
+            mpType,
+            "showPointNew",
+            p => p.Count == 1 && p[0].ParameterType.Name == "Transform");
+
+        EditBody(showNew, (body, il) =>
+        {
+            bool hasTweenBegin = body.Instructions.Any(
+                ins => ins.OpCode == OpCodes.Call
+                    && ins.Operand is MethodReference mr
+                    && mr.Name == "Begin"
+                    && mr.DeclaringType.Name == "TweenScale");
+            if (!hasTweenBegin)
+                throw new InvalidOperationException("MenuPoints.showPointNew: TweenScale.Begin call not found");
+
+            int durCount = 0;
+            int scaleCount = 0;
+            for (int i = 0; i < body.Instructions.Count; i++)
+            {
+                var ins = body.Instructions[i];
+                if (ins.OpCode == OpCodes.Ldc_R4 && ins.Operand is float fv)
+                {
+                    if (Math.Abs(fv - 0.8f) < 1e-4f)
+                    {
+                        il.Replace(ins, il.Create(OpCodes.Ldc_R4, 1.54f));
+                        durCount++;
+                    }
+                    else if (Math.Abs(fv - 1.1f) < 1e-4f)
+                    {
+                        il.Replace(ins, il.Create(OpCodes.Ldc_R4, 1.035f));
+                        scaleCount++;
+                    }
+                }
+            }
+
+            if (durCount != 1 || scaleCount != 1)
+            {
+                throw new InvalidOperationException(
+                    $"MenuPoints.showPointNew: expected single 0.8f and 1.1f float constants, matched dur={durCount}, scale={scaleCount}");
+            }
+        });
     }
 
     private sealed class EclipseUnity4Refs

@@ -515,6 +515,9 @@ def expected_unityscript_changes(profile: dict) -> tuple[set[tuple[str, str, int
             ("UnitAura", "init", 0),
             ("UnitAura", "Update", 0),
             ("UnitSpecial", "showSpecial", 0),
+            # Faz 5 Campaign World Map Node States
+            ("MenuPoints", "setPointDisabled", 0),
+            ("MenuPoints", "showPointNew", 0),
         ])
         added.update([
             ("Players", "getEclipseColor", 0),

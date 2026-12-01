@@ -274,8 +274,14 @@ def read_apk_settings_obb_md5(apk_path: Path) -> str:
     return m.group(1).lower()
 
 
-def repack_apk_with_obb_md5(base_apk: Path, obb_md5: str, out_apk: Path, patched_dlls: dict[str, bytes] | None = None) -> dict:
-    """Update settings.xml OBB tail MD5, repack, zipalign -p 4, and apksigner sign/verify."""
+def repack_apk_with_obb_md5(
+    base_apk: Path,
+    obb_md5: str,
+    out_apk: Path,
+    patched_dlls: dict[str, bytes] | None = None,
+    strip_dll_bak: bool = False,
+) -> dict:
+    """Update settings.xml OBB tail MD5, optionally strip Managed/*.bak entries, repack, zipalign -p 4, and apksigner sign/verify."""
     base_apk = base_apk.resolve()
     out_apk = out_apk.resolve()
     zipalign = shutil.which("zipalign")
@@ -291,6 +297,7 @@ def repack_apk_with_obb_md5(base_apk: Path, obb_md5: str, out_apk: Path, patched
     work_dir.mkdir(parents=True, exist_ok=True)
     unsigned_apk = work_dir / "unsigned.apk"
     aligned_apk = work_dir / "aligned.apk"
+    stripped_bak_entries: list[str] = []
 
     with zipfile.ZipFile(base_apk, "r") as zin:
         old_xml = zin.read("assets/bin/Data/settings.xml").decode("utf-8")
@@ -306,6 +313,13 @@ def repack_apk_with_obb_md5(base_apk: Path, obb_md5: str, out_apk: Path, patched
         with zipfile.ZipFile(unsigned_apk, "w") as zout:
             for item in zin.infolist():
                 if item.filename.endswith("/") or item.filename.startswith("META-INF/"):
+                    continue
+                if (
+                    strip_dll_bak
+                    and item.filename.startswith("assets/bin/Data/Managed/")
+                    and item.filename.lower().endswith(".bak")
+                ):
+                    stripped_bak_entries.append(item.filename)
                     continue
                 if item.filename == "assets/bin/Data/settings.xml":
                     payload = new_xml.encode("utf-8")
@@ -327,8 +341,10 @@ def repack_apk_with_obb_md5(base_apk: Path, obb_md5: str, out_apk: Path, patched
         [
             apksigner,
             "sign",
+            "--v4-signing-enabled",
+            "true",
             "--ks",
-            str(KEYSTORE),
+            str(KEYSTORE.resolve()),
             "--ks-key-alias",
             "androiddebugkey",
             "--ks-pass",
@@ -336,29 +352,58 @@ def repack_apk_with_obb_md5(base_apk: Path, obb_md5: str, out_apk: Path, patched
             "--key-pass",
             "pass:android",
             "--out",
-            str(out_apk),
-            str(aligned_apk),
+            str(out_apk.resolve()),
+            str(aligned_apk.resolve()),
         ],
         check=True,
     )
-    subprocess.run([zipalign, "-c", "4", str(out_apk)], check=True)
+    subprocess.run([zipalign, "-c", "4", str(out_apk.resolve())], check=True)
+    idsig_path = out_apk.resolve().with_name(out_apk.name + ".idsig")
+    assert idsig_path.is_file(), f"Missing APK v4 signature file (.idsig): {idsig_path}"
     sig_verify = subprocess.run(
-        [apksigner, "verify", "--verbose", str(out_apk)],
+        [
+            apksigner,
+            "verify",
+            "--verbose",
+            "--v4-signature-file",
+            str(idsig_path.resolve()),
+            str(out_apk.resolve()),
+        ],
         capture_output=True,
         text=True,
         check=True,
     )
+    for scheme_line in (
+        "Verified using v1 scheme (JAR signing): true",
+        "Verified using v2 scheme (APK Signature Scheme v2): true",
+        "Verified using v3 scheme (APK Signature Scheme v3): true",
+        "Verified using v4 scheme (APK Signature Scheme v4): true",
+    ):
+        assert scheme_line in sig_verify.stdout, (
+            f"APK signature verification failed scheme check ({scheme_line!r}):\n{sig_verify.stdout}"
+        )
     shutil.rmtree(work_dir, ignore_errors=True)
 
     verified_xml_md5 = read_apk_settings_obb_md5(out_apk)
     if verified_xml_md5 != obb_md5:
         raise RuntimeError(f"APK settings.xml MD5 mismatch: {verified_xml_md5} != {obb_md5}")
 
+    if strip_dll_bak:
+        with zipfile.ZipFile(out_apk, "r") as zchk:
+            rem_bak = [
+                n for n in zchk.namelist()
+                if n.startswith("assets/bin/Data/Managed/") and n.lower().endswith(".bak")
+            ]
+        if rem_bak:
+            raise RuntimeError(f"APK still contains Managed .bak entries despite strip_dll_bak=True: {rem_bak}")
+
     return {
         "out_apk": str(out_apk),
+        "idsig_path": str(idsig_path.resolve()),
         "size_bytes": out_apk.stat().st_size,
         "sha256": sha256_file(out_apk),
         "settings_xml_md5": verified_xml_md5,
+        "stripped_bak_entries": stripped_bak_entries,
         "zipalign_pass": True,
         "apksigner_output": sig_verify.stdout.strip(),
     }

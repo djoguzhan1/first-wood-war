@@ -1,0 +1,1017 @@
+{
+  "phase": 6,
+  "status": "PASS",
+  "cinematics_specialist": {
+    "status": "PASS",
+    "pass": true,
+    "target": "/working_dir/c_4f0302a2fd165dbd/repo/_build/obb_merged",
+    "total_size_bytes": 43888744,
+    "total_size_mib": 41.8556,
+    "max_budget_mib": 48.0,
+    "budget_pass": true,
+    "preserved_developer_credits": [
+      {
+        "role": "Lead programmer",
+        "name": "Alex Feer"
+      },
+      {
+        "role": "Game designer",
+        "name": "Leo Silaev"
+      },
+      {
+        "role": "Art director",
+        "name": "Alex Volkov"
+      },
+      {
+        "role": "Level designer",
+        "name": "Ekaterina Zavyalova"
+      },
+      {
+        "role": "Interface designer",
+        "name": "Alex Ivanov"
+      },
+      {
+        "role": "3D modeler",
+        "name": "Anastasia Kolchyna"
+      },
+      {
+        "role": "3D animator and visualizer",
+        "name": "Dmitry Kopeykin"
+      }
+    ],
+    "videos": {
+      "Fww.mp4": {
+        "pass": true,
+        "size_bytes": 24313773,
+        "size_mib": 23.1874,
+        "sha256": "8670DAF6053B443BEE31A859E791966894F41435B422AB8E8660862D1CE3B289",
+        "ffprobe_video": {
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 31,
+          "pix_fmt": "yuv420p",
+          "has_b_frames": 0,
+          "width": 720,
+          "height": 404,
+          "r_frame_rate": "24/1",
+          "avg_frame_rate": "24/1",
+          "nb_frames": 2304,
+          "duration": "96.000000",
+          "bit_rate": "1857224"
+        },
+        "ffprobe_audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": 44100,
+          "channels": 2,
+          "duration": "96.000000",
+          "bit_rate": "164121"
+        },
+        "mp4_atoms": {
+          "top_level_order": [
+            "ftyp",
+            "moov",
+            "free",
+            "mdat"
+          ],
+          "moov_offset": 32,
+          "mdat_offset": 57137,
+          "faststart_moov_before_mdat": true
+        },
+        "audio_pcm_check": {
+          "decoded_frames_44k1": 4234240,
+          "decoded_duration_sec": 96.0145,
+          "duration_sync_pass": true,
+          "sample_peak_dbfs": -2.315,
+          "true_peak_dbfs": -2.314,
+          "clipped_samples": 0,
+          "true_peak_pass": true
+        },
+        "hsv_forbidden_scan": {
+          "decoded_video_frames": 2304,
+          "sampled_frames": 384,
+          "max_forbidden_purple_pct": 0.00894,
+          "mean_forbidden_purple_pct": 0.00048,
+          "max_forbidden_cyan_pct": 0.00138,
+          "mean_forbidden_cyan_pct": 3e-05,
+          "pass": true
+        }
+      },
+      "LastMapVideo.mp4": {
+        "pass": true,
+        "size_bytes": 2993271,
+        "size_mib": 2.8546,
+        "sha256": "A2F6D6CF6E1286CAA2A0FB4A9DE902595EE1960E1290C41803D7F9A458183622",
+        "ffprobe_video": {
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 31,
+          "pix_fmt": "yuv420p",
+          "has_b_frames": 0,
+          "width": 720,
+          "height": 404,
+          "r_frame_rate": "24/1",
+          "avg_frame_rate": "24/1",
+          "nb_frames": 264,
+          "duration": "11.000000",
+          "bit_rate": "1975566"
+        },
+        "ffprobe_audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": 44100,
+          "channels": 2,
+          "duration": "11.000000",
+          "bit_rate": "195275"
+        },
+        "mp4_atoms": {
+          "top_level_order": [
+            "ftyp",
+            "moov",
+            "free",
+            "mdat"
+          ],
+          "moov_offset": 32,
+          "mdat_offset": 7789,
+          "faststart_moov_before_mdat": true
+        },
+        "audio_pcm_check": {
+          "decoded_frames_44k1": 485376,
+          "decoded_duration_sec": 11.0063,
+          "duration_sync_pass": true,
+          "sample_peak_dbfs": -1.215,
+          "true_peak_dbfs": -1.213,
+          "clipped_samples": 0,
+          "true_peak_pass": true,
+          "riser_10_5_to_11_0": {
+            "start_35ms_peak_dbfs": -24.132,
+            "crest_peak_dbfs": -1.215,
+            "rise_db": 22.918,
+            "tail_zero_crossing_max_abs": 0.000982,
+            "tail_dbfs": -60.16,
+            "pass": true
+          }
+        },
+        "hsv_forbidden_scan": {
+          "decoded_video_frames": 264,
+          "sampled_frames": 264,
+          "max_forbidden_purple_pct": 0.04332,
+          "mean_forbidden_purple_pct": 0.01942,
+          "max_forbidden_cyan_pct": 0.0055,
+          "mean_forbidden_cyan_pct": 0.00062,
+          "pass": true,
+          "frames_252_to_263_mean_rgb255": [
+            55.61,
+            51.62,
+            43.56,
+            30.36,
+            15.33,
+            10.2,
+            8.73,
+            8.67,
+            8.67,
+            8.67,
+            8.67,
+            8.67
+          ],
+          "closing_black_pass": true
+        }
+      },
+      "LastGameVideo.mp4": {
+        "pass": true,
+        "size_bytes": 16531002,
+        "size_mib": 15.7652,
+        "sha256": "ED40B78564598A59DDEC025FF749FC08F4E985D1F64CF5EA94C18591127A80C0",
+        "ffprobe_video": {
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 31,
+          "pix_fmt": "yuv420p",
+          "has_b_frames": 0,
+          "width": 720,
+          "height": 404,
+          "r_frame_rate": "24/1",
+          "avg_frame_rate": "24/1",
+          "nb_frames": 2160,
+          "duration": "90.000000",
+          "bit_rate": "1310721"
+        },
+        "ffprobe_audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": 44100,
+          "channels": 2,
+          "duration": "90.000000",
+          "bit_rate": "153891"
+        },
+        "mp4_atoms": {
+          "top_level_order": [
+            "ftyp",
+            "moov",
+            "free",
+            "mdat"
+          ],
+          "moov_offset": 32,
+          "mdat_offset": 53653,
+          "faststart_moov_before_mdat": true
+        },
+        "audio_pcm_check": {
+          "decoded_frames_44k1": 3969024,
+          "decoded_duration_sec": 90.0005,
+          "duration_sync_pass": true,
+          "sample_peak_dbfs": -2.195,
+          "true_peak_dbfs": -2.195,
+          "clipped_samples": 0,
+          "true_peak_pass": true
+        },
+        "hsv_forbidden_scan": {
+          "decoded_video_frames": 2160,
+          "sampled_frames": 360,
+          "max_forbidden_purple_pct": 0.01478,
+          "mean_forbidden_purple_pct": 0.00047,
+          "max_forbidden_cyan_pct": 0.00138,
+          "mean_forbidden_cyan_pct": 2e-05,
+          "pass": true
+        }
+      },
+      "demoVid.mp4": {
+        "pass": true,
+        "size_bytes": 50698,
+        "size_mib": 0.0483,
+        "sha256": "F1183872EE73B32C4C70649DE50896282AC74F5D9C8A196EA07EE85BEAA31D60",
+        "ffprobe_video": {
+          "codec_name": "h264",
+          "profile": "Constrained Baseline",
+          "level": 31,
+          "pix_fmt": "yuv420p",
+          "has_b_frames": 0,
+          "width": 320,
+          "height": 240,
+          "r_frame_rate": "24/1",
+          "avg_frame_rate": "24/1",
+          "nb_frames": 48,
+          "duration": "2.000000",
+          "bit_rate": "96052"
+        },
+        "ffprobe_audio": {
+          "codec_name": "aac",
+          "profile": "LC",
+          "sample_rate": 44100,
+          "channels": 2,
+          "duration": "2.000000",
+          "bit_rate": "95408"
+        },
+        "mp4_atoms": {
+          "top_level_order": [
+            "ftyp",
+            "moov",
+            "free",
+            "mdat"
+          ],
+          "moov_offset": 32,
+          "mdat_offset": 2548,
+          "faststart_moov_before_mdat": true
+        },
+        "audio_pcm_check": {
+          "decoded_frames_44k1": 89088,
+          "decoded_duration_sec": 2.0201,
+          "duration_sync_pass": true,
+          "sample_peak_dbfs": -4.01,
+          "true_peak_dbfs": -4.005,
+          "clipped_samples": 0,
+          "true_peak_pass": true
+        },
+        "hsv_forbidden_scan": {
+          "decoded_video_frames": 48,
+          "sampled_frames": 48,
+          "max_forbidden_purple_pct": 0.00391,
+          "mean_forbidden_purple_pct": 0.00011,
+          "max_forbidden_cyan_pct": 0.0,
+          "mean_forbidden_cyan_pct": 0.0,
+          "pass": true
+        }
+      }
+    }
+  },
+  "music_ress_specialist": {
+    "status": "APPLIED",
+    "sa4_file_id_in_mainData": 20,
+    "guid_containers_updated": 16,
+    "sa4_streams_packed": 8,
+    "sa4_ress_total_bytes": 15624049,
+    "new_rm_keys_registered": [
+      "data/sfx/maps/16",
+      "data/sfx/maps/17",
+      "data/sfx/maps/18",
+      "data/sfx/maps/19",
+      "data/sfx/maps/20",
+      "data/sfx/maps/21"
+    ],
+    "level5_maps_patched": 35,
+    "cache_summary": {
+      "track_count": 24,
+      "existing_replaced_count": 18,
+      "new_tracks_added_count": 6,
+      "total_bytes": 40936081,
+      "total_mib": 39.0397,
+      "lock02_ceiling_mib": 42.0,
+      "headroom_below_42mib": 2.9603,
+      "max_peak_dbfs": -1.6771,
+      "max_onset_ms": 10.34,
+      "map35_duration_s": 35.99673,
+      "map35_onset_ms": 9.229,
+      "unique_sha256_count": 24
+    }
+  },
+  "sfx_layering_specialist": {
+    "specialist": "UZM-F6-3",
+    "updated_98_sfx_containers": 98,
+    "injected_sa4_repaired_clips": 25,
+    "sa4_pid_range": [
+      2001,
+      2025
+    ],
+    "sa4_file_id_in_maindata": 20,
+    "sa4_ress_untouched": true,
+    "layered_playable_units": 54,
+    "tier_distribution": {
+      "T0": 6,
+      "T1": 6,
+      "T1+": 6,
+      "T2": 6,
+      "T2+": 6,
+      "T3": 24
+    },
+    "cache_summary": {
+      "total_clips": 123,
+      "existing_remastered_clips": 98,
+      "repaired_null_enum_clips": 25,
+      "unique_sha256_count": 123,
+      "sample_rate_hz": 48000,
+      "total_size_bytes": 2129664,
+      "repaired_25_size_bytes": 139104,
+      "max_leading_silence_ms": 8.792,
+      "min_leading_silence_ms": 6.979,
+      "max_true_peak_dbtp": -1.085,
+      "min_true_peak_dbtp": -5.969,
+      "skill_up_1_to_10_centroids_hz": [
+        597.6,
+        699.4,
+        706.07,
+        888.72,
+        993.52,
+        1095.21,
+        1283.35,
+        1502.59,
+        1706.25,
+        2007.49
+      ]
+    }
+  },
+  "cinematics_verification": {
+    "function": "verify_faz6_cinematics",
+    "result": {
+      "status": "PASS",
+      "pass": true,
+      "target": "/working_dir/c_4f0302a2fd165dbd/repo/_build/obb_merged",
+      "total_size_bytes": 43888744,
+      "total_size_mib": 41.8556,
+      "max_budget_mib": 48.0,
+      "budget_pass": true,
+      "preserved_developer_credits": [
+        {
+          "role": "Lead programmer",
+          "name": "Alex Feer"
+        },
+        {
+          "role": "Game designer",
+          "name": "Leo Silaev"
+        },
+        {
+          "role": "Art director",
+          "name": "Alex Volkov"
+        },
+        {
+          "role": "Level designer",
+          "name": "Ekaterina Zavyalova"
+        },
+        {
+          "role": "Interface designer",
+          "name": "Alex Ivanov"
+        },
+        {
+          "role": "3D modeler",
+          "name": "Anastasia Kolchyna"
+        },
+        {
+          "role": "3D animator and visualizer",
+          "name": "Dmitry Kopeykin"
+        }
+      ],
+      "videos": {
+        "Fww.mp4": {
+          "pass": true,
+          "size_bytes": 24313773,
+          "size_mib": 23.1874,
+          "sha256": "8670DAF6053B443BEE31A859E791966894F41435B422AB8E8660862D1CE3B289",
+          "ffprobe_video": {
+            "codec_name": "h264",
+            "profile": "Constrained Baseline",
+            "level": 31,
+            "pix_fmt": "yuv420p",
+            "has_b_frames": 0,
+            "width": 720,
+            "height": 404,
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "nb_frames": 2304,
+            "duration": "96.000000",
+            "bit_rate": "1857224"
+          },
+          "ffprobe_audio": {
+            "codec_name": "aac",
+            "profile": "LC",
+            "sample_rate": 44100,
+            "channels": 2,
+            "duration": "96.000000",
+            "bit_rate": "164121"
+          },
+          "mp4_atoms": {
+            "top_level_order": [
+              "ftyp",
+              "moov",
+              "free",
+              "mdat"
+            ],
+            "moov_offset": 32,
+            "mdat_offset": 57137,
+            "faststart_moov_before_mdat": true
+          },
+          "audio_pcm_check": {
+            "decoded_frames_44k1": 4234240,
+            "decoded_duration_sec": 96.0145,
+            "duration_sync_pass": true,
+            "sample_peak_dbfs": -2.315,
+            "true_peak_dbfs": -2.314,
+            "clipped_samples": 0,
+            "true_peak_pass": true
+          },
+          "hsv_forbidden_scan": {
+            "decoded_video_frames": 2304,
+            "sampled_frames": 384,
+            "max_forbidden_purple_pct": 0.00894,
+            "mean_forbidden_purple_pct": 0.00048,
+            "max_forbidden_cyan_pct": 0.00138,
+            "mean_forbidden_cyan_pct": 3e-05,
+            "pass": true
+          }
+        },
+        "LastMapVideo.mp4": {
+          "pass": true,
+          "size_bytes": 2993271,
+          "size_mib": 2.8546,
+          "sha256": "A2F6D6CF6E1286CAA2A0FB4A9DE902595EE1960E1290C41803D7F9A458183622",
+          "ffprobe_video": {
+            "codec_name": "h264",
+            "profile": "Constrained Baseline",
+            "level": 31,
+            "pix_fmt": "yuv420p",
+            "has_b_frames": 0,
+            "width": 720,
+            "height": 404,
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "nb_frames": 264,
+            "duration": "11.000000",
+            "bit_rate": "1975566"
+          },
+          "ffprobe_audio": {
+            "codec_name": "aac",
+            "profile": "LC",
+            "sample_rate": 44100,
+            "channels": 2,
+            "duration": "11.000000",
+            "bit_rate": "195275"
+          },
+          "mp4_atoms": {
+            "top_level_order": [
+              "ftyp",
+              "moov",
+              "free",
+              "mdat"
+            ],
+            "moov_offset": 32,
+            "mdat_offset": 7789,
+            "faststart_moov_before_mdat": true
+          },
+          "audio_pcm_check": {
+            "decoded_frames_44k1": 485376,
+            "decoded_duration_sec": 11.0063,
+            "duration_sync_pass": true,
+            "sample_peak_dbfs": -1.215,
+            "true_peak_dbfs": -1.213,
+            "clipped_samples": 0,
+            "true_peak_pass": true,
+            "riser_10_5_to_11_0": {
+              "start_35ms_peak_dbfs": -24.132,
+              "crest_peak_dbfs": -1.215,
+              "rise_db": 22.918,
+              "tail_zero_crossing_max_abs": 0.000982,
+              "tail_dbfs": -60.16,
+              "pass": true
+            }
+          },
+          "hsv_forbidden_scan": {
+            "decoded_video_frames": 264,
+            "sampled_frames": 264,
+            "max_forbidden_purple_pct": 0.04332,
+            "mean_forbidden_purple_pct": 0.01942,
+            "max_forbidden_cyan_pct": 0.0055,
+            "mean_forbidden_cyan_pct": 0.00062,
+            "pass": true,
+            "frames_252_to_263_mean_rgb255": [
+              55.61,
+              51.62,
+              43.56,
+              30.36,
+              15.33,
+              10.2,
+              8.73,
+              8.67,
+              8.67,
+              8.67,
+              8.67,
+              8.67
+            ],
+            "closing_black_pass": true
+          }
+        },
+        "LastGameVideo.mp4": {
+          "pass": true,
+          "size_bytes": 16531002,
+          "size_mib": 15.7652,
+          "sha256": "ED40B78564598A59DDEC025FF749FC08F4E985D1F64CF5EA94C18591127A80C0",
+          "ffprobe_video": {
+            "codec_name": "h264",
+            "profile": "Constrained Baseline",
+            "level": 31,
+            "pix_fmt": "yuv420p",
+            "has_b_frames": 0,
+            "width": 720,
+            "height": 404,
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "nb_frames": 2160,
+            "duration": "90.000000",
+            "bit_rate": "1310721"
+          },
+          "ffprobe_audio": {
+            "codec_name": "aac",
+            "profile": "LC",
+            "sample_rate": 44100,
+            "channels": 2,
+            "duration": "90.000000",
+            "bit_rate": "153891"
+          },
+          "mp4_atoms": {
+            "top_level_order": [
+              "ftyp",
+              "moov",
+              "free",
+              "mdat"
+            ],
+            "moov_offset": 32,
+            "mdat_offset": 53653,
+            "faststart_moov_before_mdat": true
+          },
+          "audio_pcm_check": {
+            "decoded_frames_44k1": 3969024,
+            "decoded_duration_sec": 90.0005,
+            "duration_sync_pass": true,
+            "sample_peak_dbfs": -2.195,
+            "true_peak_dbfs": -2.195,
+            "clipped_samples": 0,
+            "true_peak_pass": true
+          },
+          "hsv_forbidden_scan": {
+            "decoded_video_frames": 2160,
+            "sampled_frames": 360,
+            "max_forbidden_purple_pct": 0.01478,
+            "mean_forbidden_purple_pct": 0.00047,
+            "max_forbidden_cyan_pct": 0.00138,
+            "mean_forbidden_cyan_pct": 2e-05,
+            "pass": true
+          }
+        },
+        "demoVid.mp4": {
+          "pass": true,
+          "size_bytes": 50698,
+          "size_mib": 0.0483,
+          "sha256": "F1183872EE73B32C4C70649DE50896282AC74F5D9C8A196EA07EE85BEAA31D60",
+          "ffprobe_video": {
+            "codec_name": "h264",
+            "profile": "Constrained Baseline",
+            "level": 31,
+            "pix_fmt": "yuv420p",
+            "has_b_frames": 0,
+            "width": 320,
+            "height": 240,
+            "r_frame_rate": "24/1",
+            "avg_frame_rate": "24/1",
+            "nb_frames": 48,
+            "duration": "2.000000",
+            "bit_rate": "96052"
+          },
+          "ffprobe_audio": {
+            "codec_name": "aac",
+            "profile": "LC",
+            "sample_rate": 44100,
+            "channels": 2,
+            "duration": "2.000000",
+            "bit_rate": "95408"
+          },
+          "mp4_atoms": {
+            "top_level_order": [
+              "ftyp",
+              "moov",
+              "free",
+              "mdat"
+            ],
+            "moov_offset": 32,
+            "mdat_offset": 2548,
+            "faststart_moov_before_mdat": true
+          },
+          "audio_pcm_check": {
+            "decoded_frames_44k1": 89088,
+            "decoded_duration_sec": 2.0201,
+            "duration_sync_pass": true,
+            "sample_peak_dbfs": -4.01,
+            "true_peak_dbfs": -4.005,
+            "clipped_samples": 0,
+            "true_peak_pass": true
+          },
+          "hsv_forbidden_scan": {
+            "decoded_video_frames": 48,
+            "sampled_frames": 48,
+            "max_forbidden_purple_pct": 0.00391,
+            "mean_forbidden_purple_pct": 0.00011,
+            "max_forbidden_cyan_pct": 0.0,
+            "mean_forbidden_cyan_pct": 0.0,
+            "pass": true
+          }
+        }
+      }
+    }
+  },
+  "music_ress_verification": {
+    "function": "verify_faz6_music_and_playlists",
+    "result": {
+      "status": "PASS",
+      "ress_file_count": 17,
+      "verified_music_streams": 24,
+      "unique_sha256_streams": 24,
+      "total_music_bytes": 40936081,
+      "total_music_mib": 39.0397,
+      "lock02_budget_ceiling_mib": 42.0,
+      "sa4_file_id_in_mainData": 20,
+      "sa4_packed_streams": 8,
+      "rm_container_sorted": true,
+      "max_measured_peak_dbfs": -1.6771,
+      "max_measured_onset_ms": 10.34,
+      "map35_duration_s": 35.99673,
+      "map35_onset_ms": 9.229,
+      "map35_peak_dbfs": -1.6771,
+      "level5_verified_maps": 35,
+      "level5_zero_byte_drift_maps": 35,
+      "map35_playlist": [
+        "Data/Sfx/maps/21",
+        "Data/Sfx/maps/18"
+      ],
+      "tracks": [
+        {
+          "rm_key": "data/sfx/menu",
+          "container": "sharedassets4.assets:26",
+          "offset": 0,
+          "size_bytes": 3072000,
+          "duration_s": 192.0,
+          "peak_dbfs": -1.9632,
+          "rms_dbfs": -14.7985,
+          "onset_ms": 9.796,
+          "stereo_corr": 0.5084,
+          "sha256": "8F37ECA2B1381D741A53E50F32A6B658D05A46336ADBFBED7E594D8EFA9490C1"
+        },
+        {
+          "rm_key": "data/sfx/pause",
+          "container": "sharedassets4.assets:27",
+          "offset": 3072000,
+          "size_bytes": 720144,
+          "duration_s": 45.00898,
+          "peak_dbfs": -2.3054,
+          "rms_dbfs": -14.7782,
+          "onset_ms": 9.796,
+          "stereo_corr": 0.5395,
+          "sha256": "9A855908792AF61274AE789CAE8EE4A05C7C301B90E8EBF52F1EF20E11192567"
+        },
+        {
+          "rm_key": "data/sfx/maps/1",
+          "container": "84f1c3bf7b66665479c801ec69099be0:1",
+          "offset": 0,
+          "size_bytes": 1599948,
+          "duration_s": 99.99673,
+          "peak_dbfs": -2.3032,
+          "rms_dbfs": -14.7054,
+          "onset_ms": 9.569,
+          "stereo_corr": 0.6885,
+          "sha256": "2F3D82EDDCB5355A2FF5D6BBE8DAF629C4D428EB4155AE3147233F2FDDD95003"
+        },
+        {
+          "rm_key": "data/sfx/maps/2",
+          "container": "c9ae651e3495470469f4bbc830d39a4e:1",
+          "offset": 0,
+          "size_bytes": 1632131,
+          "duration_s": 102.00816,
+          "peak_dbfs": -2.1058,
+          "rms_dbfs": -15.0626,
+          "onset_ms": 10.068,
+          "stereo_corr": 0.7032,
+          "sha256": "F4FA0DFC3B5D1F968D5BDD0F71CA6DBDE858C9455D45D220385E4D6C27E8C16D"
+        },
+        {
+          "rm_key": "data/sfx/maps/3",
+          "container": "e0916723435248249b6eb32fe530ae0b:1",
+          "offset": 0,
+          "size_bytes": 1568183,
+          "duration_s": 98.01143,
+          "peak_dbfs": -2.3382,
+          "rms_dbfs": -14.8753,
+          "onset_ms": 9.773,
+          "stereo_corr": 0.6911,
+          "sha256": "AFCB977B4D699723E94D8F9A5DFCD6C9D242EE1562887F5E940B8169AD98E748"
+        },
+        {
+          "rm_key": "data/sfx/maps/4",
+          "container": "c03866171eaf4ca4f82d0f36ff9c7c9b:1",
+          "offset": 0,
+          "size_bytes": 1663896,
+          "duration_s": 103.99347,
+          "peak_dbfs": -2.1345,
+          "rms_dbfs": -15.0062,
+          "onset_ms": 9.524,
+          "stereo_corr": 0.6511,
+          "sha256": "9F49C3CEA56276238B2404838870B477D191E827D15B363C2DCED868066FD564"
+        },
+        {
+          "rm_key": "data/sfx/maps/5",
+          "container": "28d65d121970ce24e886fa482e687647:1",
+          "offset": 0,
+          "size_bytes": 1536000,
+          "duration_s": 96.0,
+          "peak_dbfs": -2.2712,
+          "rms_dbfs": -14.7143,
+          "onset_ms": 10.295,
+          "stereo_corr": 0.6958,
+          "sha256": "2627376363E38C873A30662B021281E28D09105C955E5E1C8B763374C0AA1688"
+        },
+        {
+          "rm_key": "data/sfx/maps/6",
+          "container": "5930a6781ac2e40cda068a50e548792d:1",
+          "offset": 0,
+          "size_bytes": 1696079,
+          "duration_s": 106.0049,
+          "peak_dbfs": -2.0569,
+          "rms_dbfs": -14.7779,
+          "onset_ms": 10.023,
+          "stereo_corr": 0.6411,
+          "sha256": "09013EFF0BF61BF9EDCACA5AA149EF2CBBEF07287B1F4B5EC3B3ACE47C58B4C1"
+        },
+        {
+          "rm_key": "data/sfx/maps/7",
+          "container": "7a688f9b14523334e8c6f0be8e283b14:1",
+          "offset": 0,
+          "size_bytes": 1727844,
+          "duration_s": 107.9902,
+          "peak_dbfs": -2.1427,
+          "rms_dbfs": -14.9006,
+          "onset_ms": 9.705,
+          "stereo_corr": 0.7248,
+          "sha256": "97235B0E4A03424819902FDC16590733F57AFD4ABFABE02BD9671035AE97E517"
+        },
+        {
+          "rm_key": "data/sfx/maps/8",
+          "container": "ca1bad03b925ee542827600c148c6e08:1",
+          "offset": 0,
+          "size_bytes": 1599948,
+          "duration_s": 99.99673,
+          "peak_dbfs": -2.2469,
+          "rms_dbfs": -14.273,
+          "onset_ms": 10.272,
+          "stereo_corr": 0.6571,
+          "sha256": "FCABD19D11FDB491B37BCF7B9887B2A08D462D280470A95BE9A0C0AF532922A4"
+        },
+        {
+          "rm_key": "data/sfx/maps/9",
+          "container": "8e19a8bdacaef0b4398c00354401bf39:1",
+          "offset": 0,
+          "size_bytes": 1632131,
+          "duration_s": 102.00816,
+          "peak_dbfs": -2.0217,
+          "rms_dbfs": -14.5398,
+          "onset_ms": 9.524,
+          "stereo_corr": 0.6782,
+          "sha256": "17DFDEF10EFCC18947E0F44EFC11FA96E9B50211E450241DF27F515F7D002D1E"
+        },
+        {
+          "rm_key": "data/sfx/maps/10",
+          "container": "a58028984a9a3744fb90c7f12518feeb:1",
+          "offset": 0,
+          "size_bytes": 1663896,
+          "duration_s": 103.99347,
+          "peak_dbfs": -2.2838,
+          "rms_dbfs": -14.0787,
+          "onset_ms": 9.569,
+          "stereo_corr": 0.6999,
+          "sha256": "CE94E4217697463B452F8AB167003B30B5A076390D1DEE2E6B3D999F1FB41230"
+        },
+        {
+          "rm_key": "data/sfx/maps/11",
+          "container": "f753996eaaa0b1641a655c5cabe29843:1",
+          "offset": 0,
+          "size_bytes": 1568183,
+          "duration_s": 98.01143,
+          "peak_dbfs": -2.3465,
+          "rms_dbfs": -14.7468,
+          "onset_ms": 9.728,
+          "stereo_corr": 0.6882,
+          "sha256": "8133F0DD2C754BA028C4EE4355212622157351947683ACF775B4B7E3A7F5BD1F"
+        },
+        {
+          "rm_key": "data/sfx/maps/12",
+          "container": "7acdda710bf5fb34e881e26b69478fb9:1",
+          "offset": 0,
+          "size_bytes": 1696079,
+          "duration_s": 106.0049,
+          "peak_dbfs": -2.261,
+          "rms_dbfs": -14.7252,
+          "onset_ms": 9.546,
+          "stereo_corr": 0.6927,
+          "sha256": "80600C76A922A3D553781BCDAA873B415B3C36FB799C42755536BCCC58BBC997"
+        },
+        {
+          "rm_key": "data/sfx/maps/13",
+          "container": "eb1a7dc40d620214693755449b263a2a:1",
+          "offset": 0,
+          "size_bytes": 1536000,
+          "duration_s": 96.0,
+          "peak_dbfs": -2.0386,
+          "rms_dbfs": -14.26,
+          "onset_ms": 9.751,
+          "stereo_corr": 0.687,
+          "sha256": "A611E2B1FF4756E8346CA84563E2E59076FC4FA57A0DD2B1AD8E878AA38E58D5"
+        },
+        {
+          "rm_key": "data/sfx/maps/14",
+          "container": "60fcbc6ffba19d74cbbd0bfae779c93e:1",
+          "offset": 0,
+          "size_bytes": 1599948,
+          "duration_s": 99.99673,
+          "peak_dbfs": -2.1912,
+          "rms_dbfs": -14.5991,
+          "onset_ms": 10.34,
+          "stereo_corr": 0.7045,
+          "sha256": "30E40EA9BB555D693AB45BAE7C40BC70C40C4A14A419DC2FCE1D7712EEF2E3FE"
+        },
+        {
+          "rm_key": "data/sfx/maps/15",
+          "container": "3a3aa8e848f0bfd43bd32f9c346efa4f:1",
+          "offset": 0,
+          "size_bytes": 1727844,
+          "duration_s": 107.9902,
+          "peak_dbfs": -2.2991,
+          "rms_dbfs": -14.521,
+          "onset_ms": 9.932,
+          "stereo_corr": 0.6928,
+          "sha256": "7E2036AF87C80422F92C916F1EF07DBDFCB78596346745983D02E9ADFCE76B64"
+        },
+        {
+          "rm_key": "data/sfx/maps/16",
+          "container": "sharedassets4.assets:1001",
+          "offset": 3792144,
+          "size_bytes": 1663896,
+          "duration_s": 103.99347,
+          "peak_dbfs": -2.2723,
+          "rms_dbfs": -14.6889,
+          "onset_ms": 10.113,
+          "stereo_corr": 0.622,
+          "sha256": "45C2DA36948FCBCAC722AE1F69471E7811566AAE9F4044FAA0FEDF5870F3F676"
+        },
+        {
+          "rm_key": "data/sfx/maps/17",
+          "container": "sharedassets4.assets:1002",
+          "offset": 5456040,
+          "size_bytes": 1696079,
+          "duration_s": 106.0049,
+          "peak_dbfs": -2.2366,
+          "rms_dbfs": -14.6443,
+          "onset_ms": 9.796,
+          "stereo_corr": 0.6905,
+          "sha256": "8582A73B1CBFEA47ED12DE68956B8B87FC449693522CEF36E2A4EF4507CC9C52"
+        },
+        {
+          "rm_key": "data/sfx/maps/18",
+          "container": "sharedassets4.assets:1003",
+          "offset": 7152119,
+          "size_bytes": 1663896,
+          "duration_s": 103.99347,
+          "peak_dbfs": -2.1679,
+          "rms_dbfs": -14.6431,
+          "onset_ms": 9.909,
+          "stereo_corr": 0.7494,
+          "sha256": "62923C50FFC6DDF3BAF77F378096E0B37A27D8E1D50229F0A935F93D331F2ABD"
+        },
+        {
+          "rm_key": "data/sfx/maps/19",
+          "container": "sharedassets4.assets:1004",
+          "offset": 8816015,
+          "size_bytes": 1727844,
+          "duration_s": 107.9902,
+          "peak_dbfs": -2.1772,
+          "rms_dbfs": -14.9697,
+          "onset_ms": 9.751,
+          "stereo_corr": 0.6338,
+          "sha256": "56E59538E335F3EDE55B15A085FEA30762C3AF77CD8E278712ADC98D5DA49909"
+        },
+        {
+          "rm_key": "data/sfx/maps/20",
+          "container": "sharedassets4.assets:1005",
+          "offset": 10543859,
+          "size_bytes": 2200033,
+          "duration_s": 110.00163,
+          "peak_dbfs": -2.213,
+          "rms_dbfs": -14.4595,
+          "onset_ms": 9.705,
+          "stereo_corr": 0.5375,
+          "sha256": "52180516F82BC2D419733BA76B08E37294BA3E8185C0D9D7116C52A4A8CB0C2D"
+        },
+        {
+          "rm_key": "data/sfx/maps/21",
+          "container": "sharedassets4.assets:1006",
+          "offset": 12743892,
+          "size_bytes": 2880157,
+          "duration_s": 120.00653,
+          "peak_dbfs": -2.0773,
+          "rms_dbfs": -14.5966,
+          "onset_ms": 9.683,
+          "stereo_corr": 0.8054,
+          "sha256": "53DD6807523322023597F5C576CDE4BF2A1C59E3D7BD0D8683B239EA90AD20D3"
+        },
+        {
+          "rm_key": "data/sfx/maps/35",
+          "container": "274dacbaae0bb46178d4135c19119df2:1",
+          "offset": 0,
+          "size_bytes": 863922,
+          "duration_s": 35.99673,
+          "peak_dbfs": -1.6771,
+          "rms_dbfs": -15.2026,
+          "onset_ms": 9.229,
+          "stereo_corr": 0.8057,
+          "sha256": "F9C0947F0AD9DE761F2AD227E82EECB60FDD4CF852EEFE9AED0DA83254B9F578"
+        }
+      ]
+    }
+  },
+  "sfx_layering_verification": {
+    "function": "verify_faz6_sfx_and_layering",
+    "result": {
+      "status": "PASS",
+      "verified_total_clips": 123,
+      "verified_existing_98": 98,
+      "verified_repaired_25": 25,
+      "unique_sha256_count": 123,
+      "rm_sorted": true,
+      "scanned_sfx_events_total": 1013,
+      "unresolved_null_enum_refs": 0,
+      "verified_playable_units": 54,
+      "max_unit_layer_delay_ms": 10.0,
+      "layer_counts_by_tier": {
+        "T0": [
+          1
+        ],
+        "T1_T1+": [
+          2
+        ],
+        "T2_T2+": [
+          2
+        ],
+        "T3": [
+          3
+        ]
+      },
+      "kilit5_max_leading_silence_ms": 8.792,
+      "kilit5_worst_silence_clip": "Birds3",
+      "kilit5_min_leading_silence_ms": 6.979,
+      "max_true_peak_dbtp": -1.085,
+      "worst_true_peak_clip": "Dead2",
+      "min_true_peak_dbtp": -5.969
+    }
+  }
+}
